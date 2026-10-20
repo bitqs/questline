@@ -288,5 +288,22 @@
   "oracle.r.estUsed": "估算本周已用",
   "oracle.resetAt": "{t} 重置",
   "oracle.sageSprint": "💡 贤者: 🔮 冲刺太猛 — 按最近 1 小时 {rate}%/小时 的速度，本周额度 {eta} 就见底。短冲可以，别跑一整天。",
-  "oracle.sprint": "⚡ 但按最近 1 小时的冲刺速度（{rate}%/小时），{eta} 就见底"
+  "oracle.sprint": "⚡ 但按最近 1 小时的冲刺速度（{rate}%/小时），{eta} 就见底",
+  "gear.title": "角色卡",
+  "gear.score": "装备评分",
+  "gear.subclass": "副职：{cls}",
+  "gear.summary": "近 {days} 天 · 主线出手 {calls} 次 · {verb} {n} 次",
+  "gear.familiars": "{sessions} 个会话 · 使魔代劳 {n} 次",
+  "gear.empty": "空",
+  "gear.more": "还有 {n} 件",
+  "gear.dust": "💤 7 天没用过：{list} — 用不上就卸下，背包更轻",
+  "gear.partial": "（扫描超时，只统计了部分记录）",
+  "gear.source": "数据来源：本机配置 + 近 7 天对话记录，只读，只数次数",
+  "gear.tagline": "你的插件就是装备",
+  "gear.private": "直播模式 · 名称已隐藏",
+  "gear.privacyBtn": "隐藏名称（直播模式）",
+  "gear.scanning": "正在清点装备…",
+  "gear.missing": "还没清点装备 — 运行 /slime:gear",
+  "gear.button": "角色卡 (G)",
+  "gear.close": "关闭 (Esc)"
 }
