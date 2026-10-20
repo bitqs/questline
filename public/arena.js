@@ -1545,6 +1545,7 @@
       else if (snap.boss && typeof snap.boss.hp === 'number') pct = snap.boss.hp;
       if (pct != null) {
         lastBossPct = pct;
+        stats.bossPct = pct; // read by extensions (score.js: low-HP tension)
         // boss keeps its species look AND its size; HP only shows on the bar.
       }
       if (snap.boss && typeof snap.boss.broken === 'boolean' && snap.boss.broken !== bossBroken) setBroken(snap.boss.broken);
