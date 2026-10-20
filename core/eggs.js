@@ -2,7 +2,7 @@
 // eggs — the infinite micro-growth layer (VS golden-egg analog, ATOM-G07).
 // Each egg permanently bumps one tiny stat; a hundred eggs make a god.
 // Pure + deterministic (mapper.hash-seeded) and prestige never clears them.
-const { hash } = require('./mapper');
+const { u32 } = require('./rng'); // mixed draws: sequential seeds must not cluster
 
 /** @typedef {import('./types').Profile} Profile */
 
@@ -46,7 +46,7 @@ function comboCap(profile) { return Math.min(3, 2 * (1 + 0.02 * counts(profile).
 /** Weighted perk pick on a salted seed. @param {string} seed @returns {(typeof PERKS)[number]} */
 function pickPerk(seed) {
   const totalW = PERKS.reduce((s, p) => s + p.weight, 0);
-  let pick = hash('egg-pick:' + String(seed)) % totalW;
+  let pick = u32('egg-pick:' + String(seed)) % totalW;
   for (const p of PERKS) {
     if (pick < p.weight) return p;
     pick -= p.weight;
@@ -57,7 +57,7 @@ function pickPerk(seed) {
 /** Roll an egg drop. @param {string} seed @param {number} [bonus] @returns {(typeof PERKS)[number] | null} */
 function roll(seed, bonus = 0) {
   const chance = Math.min(1, Math.max(0, EGG_CHANCE + bonus));
-  if ((hash('egg:' + String(seed)) % 10000) >= Math.round(chance * 10000)) return null;
+  if ((u32('egg:' + String(seed)) % 10000) >= Math.round(chance * 10000)) return null;
   return pickPerk(seed);
 }
 

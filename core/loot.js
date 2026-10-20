@@ -1,7 +1,7 @@
 'use strict';
 // loot — deterministic random-reward roll. Pure: same (seed, table) → same result.
 // Seeded from mapper.hash so the hot path stays Math.random()-free and replay-stable.
-const { hash } = require('./mapper');
+const { u32 } = require('./rng'); // mixed draws: sequential seeds must not cluster
 
 /** @typedef {{ id: string, weight: number, xp: number, nameKey: string, fx: string }} Reward */
 /** @typedef {{ chance: number, rewards: Reward[] }} LootTable */
@@ -23,12 +23,12 @@ function roll(seed, table = TABLE, bonus = 0) {
   const chance = Math.min(1, Math.max(0, (typeof table.chance === 'number' ? table.chance : 0) + bonus));
   if (chance <= 0) return null;
   // drop gate: uniform 0..9999 vs the integer threshold (chance 1 → threshold 10000, never gated out)
-  if ((hash(String(seed)) % 10000) >= Math.round(chance * 10000)) return null;
+  if ((u32(String(seed)) % 10000) >= Math.round(chance * 10000)) return null;
   // weighted pick on a SALTED seed — prefixing diverges the hash from the first
   // character, so the reward choice doesn't track the drop-gate hash.
   const total = table.rewards.reduce((s, r) => s + (r.weight > 0 ? r.weight : 0), 0);
   if (total <= 0) return null;
-  let pick = hash('pick:' + String(seed)) % total;
+  let pick = u32('pick:' + String(seed)) % total;
   for (const r of table.rewards) {
     const w = r.weight > 0 ? r.weight : 0;
     if (pick < w) return r;
