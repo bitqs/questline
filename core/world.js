@@ -23,6 +23,7 @@ const MAX_FILES = 600;      // rooms on the map
 const MAX_ENTRIES = 6000;   // dir entries examined — bounds the walk on huge trees
 const MAX_DEPTH = 8;
 const MAX_READ = 2 * 1024 * 1024; // bytes read for a line count; bigger files are estimated
+const MAX_TOTAL_READ = 24 * 1024 * 1024; // per scan — past this, every count is a size estimate
 const MAX_VISITS = 1500;
 const CACHE_MS = 20000;
 
@@ -34,9 +35,10 @@ const BINARY_EXT = /\.(png|jpe?g|gif|webp|bmp|ico|icns|svgz|psd|mp[34]|m4a|wav|o
 /** @type {Map<string, { t: number, files: RoomFile[], truncated: boolean }>} */
 const cache = new Map();
 
-/** @param {string} file @param {number} size @returns {number} */
-function countLines(file, size) {
-  if (size > MAX_READ) return Math.round(size / 40);
+/** @param {string} file @param {number} size @param {{ left: number }} budget @returns {number} */
+function countLines(file, size, budget) {
+  if (size > MAX_READ || size > budget.left) return Math.round(size / 40);
+  budget.left -= size;
   try {
     const buf = fs.readFileSync(file);
     let n = buf.length && buf[buf.length - 1] !== 10 ? 1 : 0;
@@ -61,6 +63,7 @@ function scanTree(cwd) {
     /** @type {RoomFile[]} */
     const files = [];
     let entries = 0, truncated = false;
+    const budget = { left: MAX_TOTAL_READ };
     /** @type {Array<[string, string, number]>} abs dir, rel prefix, depth */
     const queue = [[cwd, '', 0]];
     while (queue.length) {
@@ -78,7 +81,7 @@ function scanTree(cwd) {
           const abs = path.join(dir, d.name);
           let size = 0;
           try { size = fs.statSync(abs).size; } catch { continue; }
-          files.push({ p: sanitize(relPath, 200), n: countLines(abs, size) });
+          files.push({ p: sanitize(relPath, 200), n: countLines(abs, size, budget) });
         }
       }
       if (truncated) break;
