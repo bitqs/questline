@@ -21,6 +21,9 @@ function weekly(now = Date.now()) {
   catch { /* no sessions dir yet */ }
 
   for (const file of files) {
+    // a stream last appended before the cutoff holds no in-window events —
+    // skip it instead of parsing every session ever recorded
+    try { if (fs.statSync(path.join(sessionsDir, file)).mtimeMs < cutoff) continue; } catch { continue; }
     const lines = (() => {
       try {
         return fs.readFileSync(path.join(sessionsDir, file), 'utf8')

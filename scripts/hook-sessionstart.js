@@ -61,6 +61,11 @@ runHook((p) => {
       try { ensureStatusline(); } catch {}
       try { ensureArena(); } catch {}
     }
+    // retention: drop session/report files untouched for retainDays (default 30)
+    try {
+      const cfg = /** @type {{ retainDays?: unknown }} */ (require('../core/safe-io').readJson(path.join(state.ROOT, 'config.json'), {}) || {});
+      require('../core/prune').pruneOld(state.ROOT, { retainDays: cfg.retainDays, keepId: p.session_id });
+    } catch {}
     /** @type {string[]} */
     let gear = [];
     try {

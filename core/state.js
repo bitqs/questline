@@ -45,6 +45,55 @@ function readEvents(id) {
   } catch { return []; }
 }
 
+/** @param {string} s @returns {SlimeEvent[]} */
+function parseLines(s) {
+  const out = [];
+  for (const l of s.split('\n')) {
+    if (!l) continue;
+    try { out.push(JSON.parse(l)); } catch { /* skip corrupt line */ }
+  }
+  return out;
+}
+
+const TURN_END = Buffer.from('"kind":"turn_end"');
+
+/** The current turn's events — everything after the last turn_end — without
+ *  parsing the whole session: reads the jsonl backwards in 64 KB chunks.
+ *  Same result as slicing readEvents() after its last turn_end (which the
+ *  Stop hook and the auto-down path did on every call: 50k events ≈ 32 ms).
+ *  @param {string} id @returns {SlimeEvent[]} */
+function readTurnEvents(id) {
+  const exact = () => {
+    const evs = readEvents(id);
+    return evs.slice(evs.map((e) => e.kind).lastIndexOf('turn_end') + 1);
+  };
+  let fd;
+  try { fd = fs.openSync(eventsPath(id), 'r'); } catch { return []; }
+  try {
+    let pos = fs.fstatSync(fd).size;
+    let buf = Buffer.alloc(0);
+    while (pos > 0) {
+      const n = Math.min(65536, pos);
+      pos -= n;
+      const chunk = Buffer.alloc(n);
+      fs.readSync(fd, chunk, 0, n, pos);
+      buf = Buffer.concat([chunk, buf]);
+      const at = buf.lastIndexOf(TURN_END);
+      if (at < 0) continue;
+      const nl = buf.lastIndexOf(0x0a, at);
+      if (nl < 0 && pos > 0) continue; // the marker's line starts in an earlier chunk
+      const end = buf.indexOf(0x0a, at);
+      /** @type {SlimeEvent | null} */
+      let ev = null;
+      try { ev = JSON.parse(buf.subarray(nl + 1, end < 0 ? buf.length : end).toString('utf8')); } catch {}
+      if (!ev || ev.kind !== 'turn_end') return exact(); // marker inside a payload: exact path
+      return end < 0 ? [] : parseLines(buf.subarray(end + 1).toString('utf8'));
+    }
+    return parseLines(buf.toString('utf8'));
+  } catch { return exact(); }
+  finally { try { fs.closeSync(fd); } catch {} }
+}
+
 /** @param {string} id @returns {Snapshot | null} */
 function readSnapshot(id) {
   return readJson(snapshotPath(id), null);
@@ -93,27 +142,32 @@ function listSessions(limit = 12) {
   const dir = path.join(ROOT, 'sessions');
   /** @type {Array<{id: string, project: string|null, boss: string|null, turn: number, updated: number, active: boolean}>} */
   const out = [];
+  // stat-sort first, then parse only the newest `limit` snapshots: parsing every
+  // snapshot ever written cost 638 ms per /sessions call at 2000 sessions
+  /** @type {Array<{ f: string, m: number }>} */
+  const files = [];
   try {
     for (const f of fs.readdirSync(dir)) {
       if (!f.endsWith('.json')) continue;
-      const id = f.slice(0, -5);
-      try {
-        const st = fs.statSync(path.join(dir, f));
-        const snap = readSnapshot(id);
-        if (!snap) continue;
-        out.push({
-          id,
-          project: snap.cwd ? (String(snap.cwd).split(/[\\/]/).filter(Boolean).pop() || null) : null,
-          boss: (snap.boss && snap.boss.name) ? snap.boss.name : null,
-          turn: Number(snap.turn) || 0,
-          updated: st.mtimeMs,
-          active: Date.now() - st.mtimeMs < ACTIVE_MS,
-        });
-      } catch { /* evicted mid-scan */ }
+      try { files.push({ f, m: fs.statSync(path.join(dir, f)).mtimeMs }); } catch { /* evicted mid-scan */ }
     }
   } catch { /* sessions dir missing */ }
-  out.sort((a, b) => b.updated - a.updated);
-  return out.slice(0, limit);
+  files.sort((a, b) => b.m - a.m);
+  for (const { f, m } of files) {
+    if (out.length >= limit) break;
+    const id = f.slice(0, -5);
+    const snap = readSnapshot(id);
+    if (!snap) continue;
+    out.push({
+      id,
+      project: snap.cwd ? (String(snap.cwd).split(/[\\/]/).filter(Boolean).pop() || null) : null,
+      boss: (snap.boss && snap.boss.name) ? snap.boss.name : null,
+      turn: Number(snap.turn) || 0,
+      updated: m,
+      active: Date.now() - m < ACTIVE_MS,
+    });
+  }
+  return out;
 }
 
 /** @returns {StatuslineStdin | null} */
@@ -123,7 +177,7 @@ function readStdin() {
 }
 
 module.exports = {
-  ROOT, appendEvent, readEvents, readSnapshot, writeSnapshot,
+  ROOT, appendEvent, readEvents, readTurnEvents, readSnapshot, writeSnapshot,
   readProfile, writeProfile, eventsPath, snapshotPath, reportPath, ensureDirs, readStdin,
   newestSessionId, listSessions,
 };

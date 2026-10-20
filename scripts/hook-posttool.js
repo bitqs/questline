@@ -4,8 +4,8 @@ const state = require('../core/state');
 const mapper = require('../core/mapper');
 const locale = require('../core/locale');
 const boss = require('../core/boss');
-const report = require('../core/report');
-const defeatFlow = require('../core/defeat-flow');
+// report + defeat-flow only serve rare paths (auto-down, loot level-up): they
+// load on first use — PostToolUse blocks every tool call (bench/race.js: ~1.6 ms)
 const loot = require('../core/loot');
 const eggs = require('../core/eggs');
 const prog = require('../core/progression');
@@ -79,7 +79,7 @@ runHook((/** @type {HookPayload} */ p) => {
           snap.lastText = lootText;
           // a lucky drop can tip a level — celebrate it like any other level-up
           if (lv.level > fromLevel) {
-            const lvText = defeatFlow.levelupText({ level: lv.level, titleKey: lv.titleKey }, lang);
+            const lvText = require('../core/defeat-flow').levelupText({ level: lv.level, titleKey: lv.titleKey }, lang);
             state.appendEvent(id, { t: Date.now(), kind: 'level_up', text: lvText });
             snap.lastText = lvText;
           }
@@ -171,8 +171,10 @@ runHook((/** @type {HookPayload} */ p) => {
     if (p.cwd && snap.boss && snap.boss.broken && snap.boss.hp === 0) {
       const fb = boss.loadOrCreate(p.cwd, '');
       if (fb.broken && fb.hp === 0) {
+        const report = require('../core/report');
+        const defeatFlow = require('../core/defeat-flow');
         const lang = locale.current();
-        const agg = report.aggregate(state.readEvents(id));
+        const agg = report.aggregate(state.readTurnEvents(id));
         // whole-fight totals win over the current-turn agg (multi-turn fights)
         const r = boss.recordDefeat(p.cwd, fb, {
           dmg: Math.max(agg.dmg, fb.fightDmg || 0),

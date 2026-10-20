@@ -17,7 +17,7 @@ runHook((/** @type {HookPayload} */ p) => {
     const id = p.session_id;
     /** @type {Snapshot} */
     const snap = state.readSnapshot(id) || /** @type {Snapshot} */ ({ sessionId: id, turn: 1, combo: 0, kills: 0, dmg: 0, summons: 0 });
-    const events = state.readEvents(id);
+    const events = state.readTurnEvents(id);
     const agg = report.aggregate(events);
     const fs = require('node:fs');
     const b = p.cwd && fs.existsSync(boss.bossPath(p.cwd)) ? boss.loadOrCreate(p.cwd, '') : null;
@@ -79,7 +79,7 @@ runHook((/** @type {HookPayload} */ p) => {
 
     // ── turn report: stats card + every reward this turn earned (kill XP,
     // level, badges, quests — whether it landed mid-turn or just now) ────────
-    const evs = state.readEvents(id);
+    const evs = state.readTurnEvents(id);
     const turnEvs = evs.slice(evs.map((e) => e.kind).lastIndexOf('turn_end') + 1);
     /** @type {string[]} */
     const rewardLines = [];
