@@ -86,11 +86,26 @@
   catch (e) { return showOverlay('arena needs WebGL — ' + e.message); }
   app.canvas.style.width = '100%';
   document.getElementById('canvas-wrap').prepend(app.canvas);
+  // ux: render at the canvas's displayed pixel density so text + HP bars stay crisp
+  // at any size (sprites keep their pixel-art look — textures are nearest-scaled).
+  const fitRes = () => {
+    const r = Math.max(1, Math.min(6, Math.round((app.canvas.clientWidth || W) * (window.devicePixelRatio || 1) / W * 4) / 4));
+    if (Math.abs(r - app.renderer.resolution) > 0.01) app.renderer.resize(W, H, r);
+  };
+  try { new ResizeObserver(fitRes).observe(app.canvas); } catch (e) { /* old browser: fixed res */ }
 
   const world = new PIXI.Container();
   const fxLayer = new PIXI.Container();
   const uiLayer = new PIXI.Container();
-  app.stage.addChild(world, fxLayer, uiLayer);
+  // ux: camera — frames the action band (world + fx) so sprites read at phone scale;
+  // the empty upper sky is cropped. UI layer stays screen-space. ?cam=1 = old framing.
+  const cam = new PIXI.Container();
+  const CAM_Z = Math.max(1, Math.min(2, +(new URLSearchParams(location.search).get('cam')) || 1.3));
+  cam.pivot.set(W / 2 - (CAM_Z - 1) * 33, FLOOR_Y); cam.position.set(W / 2, H - (H - FLOOR_Y) * CAM_Z); cam.scale.set(CAM_Z);
+  /** screen (canvas) coords → world coords, for FX anchored to screen-space UI */
+  const s2w = (x, y) => ({ x: (x - cam.position.x) / CAM_Z + cam.pivot.x, y: (y - cam.position.y) / CAM_Z + cam.pivot.y });
+  cam.addChild(world, fxLayer);
+  app.stage.addChild(cam, uiLayer);
 
   // ── matrix → texture ──────────────────────────────────────────────────────
   function texFromMatrix(mat, colors) {
@@ -639,8 +654,9 @@
   const letterBot = new PIXI.Graphics().rect(0, 0, W, 24).fill(0x000000);
   letterTop.y = -24; letterBot.y = H;
   let letterboxOn = false;
-  const bigText = new PIXI.Text({ text: '', style: { fontFamily: 'monospace', fontSize: 12,
-    fontWeight: 'bold', fill: colorNum(P.gold), align: 'center' } });
+  const bigText = new PIXI.Text({ text: '', style: { fontFamily: 'monospace', fontSize: 17,
+    fontWeight: 'bold', fill: colorNum(P.gold), align: 'center', stroke: { color: 0x0b0d12, width: 4, join: 'round' },
+    wordWrap: true, wordWrapWidth: W - 20, breakWords: true } });
   bigText.anchor.set(0.5);
   bigText.x = W / 2; bigText.y = H / 2; bigText.visible = false;
   // context "fuse": a thin ember gauge across the top that fills as the context
@@ -653,7 +669,6 @@
   const tokLabelStyle = { fontFamily: 'monospace', fontSize: 8, fontWeight: 'bold', fill: 0xffffff, stroke: { color: 0x000000, width: 2 } };
   const upLabel = new PIXI.Text({ text: '', style: tokLabelStyle });
   const downLabel = new PIXI.Text({ text: '', style: tokLabelStyle });
-  upLabel.resolution = downLabel.resolution = 2;
   upLabel.x = 3; upLabel.y = 0; downLabel.x = 3; downLabel.y = 9;
   upLabel.visible = downLabel.visible = false;
   uiLayer.addChild(flashRect, vignette, vignetteEdge, ctxFx, upLabel, downLabel, letterTop, letterBot, bigText);
@@ -680,10 +695,10 @@
   let bossBroken = false;
   let lockedTierColor = '#e8e0d0';
   const finishText = new PIXI.Text({ text: '⚔ FINISH ⚔', style: { fontFamily: 'monospace',
-    fontSize: 10, fontWeight: 'bold', fill: 0xc83737, align: 'center' } });
+    fontSize: 14, fontWeight: 'bold', fill: 0xff4a4a, align: 'center', stroke: { color: 0x0b0d12, width: 3, join: 'round' } } });
   finishText.anchor.set(0.5);
   finishText.x = 238; finishText.y = 100; finishText.visible = false;
-  uiLayer.addChild(finishText);
+  fxLayer.addChild(finishText); // ux: world-anchored (follows the boss) → lives under the camera
   function setBroken(on) {
     bossBroken = on;
     boss.tint = on ? 0x777777 : 0xffffff;
@@ -725,8 +740,10 @@
   }
 
   function floater(text, x, y, color, size, pop) {
+    // ux: 1.6× bigger + a dark outline so damage / combo pop reads at phone scale
     const t = new PIXI.Text({ text: String(text), style: { fontFamily: 'monospace',
-      fontSize: size || 8, fontWeight: 'bold', fill: colorNum(color || P.gold) } });
+      fontSize: Math.round((size || 8) * 1.6), fontWeight: 'bold', fill: colorNum(color || P.gold),
+      stroke: { color: 0x0b0d12, width: 3, join: 'round' } } });
     if (pop) t.anchor.set(0.5);
     t.x = x; t.y = y;
     fxLayer.addChild(t);
@@ -1045,12 +1062,13 @@
     const fw = ctxPct != null ? W * Math.min(100, ctxPct) / 100 : W * 0.5;
     const n = CALM ? 2 : Math.max(3, Math.min(20, Math.round(delta / 350)));
     for (let i = 0; i < n; i++) {
-      fx.particles.push({ x: Math.random() * Math.max(8, fw), y: 3,
+      const sp = s2w(Math.random() * Math.max(8, fw), 3); // the bars are screen-space; fx are under the camera
+      fx.particles.push({ x: sp.x, y: sp.y,
         vx: (Math.random() * 2 - 1) * 0.5, vy: -(0.5 + Math.random() * 1.3),
         age: 0, maxAge: 26 + Math.random() * 22, noGravity: true,
         color: colorNum(Math.random() < 0.5 ? P.gold : P.ember) });
     }
-    if (!CALM && delta >= 800) floater('🔥' + fmtTok(delta), Math.min(W - 34, Math.max(6, fw - 12)), 8, P.ember, 8, true);
+    if (!CALM && delta >= 800) { const fp = s2w(Math.min(W - 34, Math.max(6, fw - 12)), 12); floater('🔥' + fmtTok(delta), fp.x, fp.y, P.ember, 8, true); }
   }
 
   // ── render loop ───────────────────────────────────────────────────────────────
@@ -1352,6 +1370,7 @@
 
   // ── state polling ─────────────────────────────────────────────────────────────
   const stats = { token: null };
+  const STATE_HANDLERS = []; // ux: SlimeArena.onState(fn) — fn(data) after every /state poll
   let lastCost = null;
   function modelBadge(name) {
     const n = String(name || '');
@@ -1633,6 +1652,7 @@
       }
     }
     setUserStatus(data);
+    STATE_HANDLERS.forEach((h) => { try { h(data); } catch {} }); // ux: SlimeArena.onState listeners
   }
   // ── session picker (multi-session) ────────────────────────────────────────────
   // Pin lives in the URL (?session=) so refresh / shared links keep the channel.
@@ -1653,7 +1673,8 @@
   let pendingMove = null;
   let lastCombo = 0;
   const EXTRA_HANDLERS = [];
-  window.SlimeArena = { playScene, PRIM, fx, pushLog, floater, stats, on: (fn) => EXTRA_HANDLERS.push(fn) };
+  window.SlimeArena = { playScene, PRIM, fx, pushLog, floater, stats, on: (fn) => EXTRA_HANDLERS.push(fn),
+    onState: (fn) => STATE_HANDLERS.push(fn) };
 
   function onCombo(combo, dmg) {
     fx.edgeFlame = combo >= 5 ? 1 : 0;

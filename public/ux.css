@@ -1,0 +1,138 @@
+/* ux.css — big-type, phone-legible arena chrome (loaded after index.html's inline
+   style, so equal-specificity rules here win). One type scale drives everything:
+     --fs  14px @1280×800 → 24px @1920×1080 (min of a width ramp and a height ramp),
+           × --ui, the viewer's A−/A+ multiplier (public/ux.js, localStorage).
+   Wide landscape windows get a two-column layout (big stage left, status right);
+   narrow / portrait windows keep one column without the old 680px cap. */
+:root{
+  --ui:1;
+  --fs:calc(clamp(14px, min(1.5625vw - 6px, 3.58vh - 14.6px), 40px) * var(--ui));
+  --fs-md:calc(var(--fs) * 1.3);      /* values            18 → 31 */
+  --fs-lg:calc(var(--fs) * 1.6);      /* caption, boss name 22 → 38 */
+  --fs-key:calc(var(--fs) * 2.35);    /* boss HP %          33 → 56 */
+  --gap:calc(var(--fs) * .5);
+  --side-w:clamp(300px, 27vw, 640px);
+  --font-ui:ui-monospace,"Cascadia Mono",Consolas,"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",monospace;
+  --plate:rgba(9,11,16,.86);
+}
+body{font-family:var(--font-ui);gap:var(--gap);padding:var(--gap)}
+
+/* ── layout: one column, no 680px cap ───────────────────────────────────────── */
+#top-bar,#user-status,#stage-wrap,#minion-rail,#log{max-width:min(100%,1280px)}
+#stage-wrap{min-height:0;padding:0;justify-content:center;gap:calc(var(--gap) * .6)}
+#canvas-wrap{width:100%;flex:none}
+
+@media (min-width:1100px) and (min-aspect-ratio:4/3){
+  body{display:grid;grid-template-columns:minmax(0,1fr) var(--side-w);
+    grid-template-rows:auto auto minmax(0,1fr) auto;
+    grid-template-areas:"top top" "stage stat" "stage log" "rail log";
+    align-items:stretch;justify-items:stretch}
+  #top-bar{grid-area:top}
+  #user-status{grid-area:stat}
+  #stage-wrap{grid-area:stage}
+  #minion-rail{grid-area:rail}
+  #log{grid-area:log;min-height:0}
+  #top-bar,#user-status,#stage-wrap,#minion-rail,#log{max-width:none;width:auto}
+  body.arena-collapsed #log{grid-area:stage}
+}
+
+/* ── top bar ────────────────────────────────────────────────────────────────── */
+#top-bar{gap:calc(var(--gap) * .8);padding:calc(var(--gap) * .8) var(--fs)}
+#title{font-size:var(--fs-md);padding:calc(var(--fs) * .2) calc(var(--fs) * .6);letter-spacing:1px}
+#calm-btn,#help-btn,#day-btn,#music-btn,#sfx-btn,#lang-btn,#collapse-btn,#gh-btn,#issue-btn,.ux-btn{
+  width:calc(var(--fs) * 1.9);height:calc(var(--fs) * 1.9);font-size:var(--fs)}
+#lang-btn{font-size:var(--fs)}
+.ux-btn{position:relative;z-index:4;flex-shrink:0;background:var(--btn-bg);color:var(--btn-fg);border:1px solid var(--btn-border);
+  font-family:var(--font-ui);font-weight:bold;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center;letter-spacing:-1px}
+.ux-btn:hover{color:#fff;box-shadow:inset 0 0 0 1px var(--accent)}
+#session-picker{font-size:var(--fs);height:calc(var(--fs) * 1.9);max-width:16em;font-family:var(--font-ui)}
+
+/* tooltips: readable size, wrap instead of running off-screen */
+#top-bar [data-tip]:hover::after,#user-status [data-tip]:hover::after{font-size:var(--fs);line-height:1.35;
+  white-space:normal;width:max-content;max-width:min(24em,80vw);padding:calc(var(--fs) * .35) calc(var(--fs) * .6);letter-spacing:0}
+
+/* ── status panel ───────────────────────────────────────────────────────────── */
+#user-status{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--gap) * .7) calc(var(--gap) * 1.6);
+  padding:var(--gap) var(--fs);font-size:var(--fs);align-items:start}
+#user-status .us-meters{grid-column:1 / -1;min-width:0;gap:calc(var(--fs) * .3)}
+@media (min-width:760px){ #user-status{grid-template-columns:1.25fr 1fr 1fr} #user-status .us-meters{grid-column:auto} }
+#stats,#progress{font-size:var(--fs);gap:calc(var(--fs) * .3);min-width:0}
+#user-status .us-meter,#stats .srow,#progress .srow{min-height:calc(var(--fs) * 1.35);gap:calc(var(--fs) * .4)}
+#user-status .ico{width:1.3em;font-size:var(--fs)}
+#user-status .us-meter .lbl,#stats .lbl,#progress .lbl{width:5.2em;font-size:var(--fs);letter-spacing:0;text-transform:none;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stats b,#progress b{font-size:var(--fs-md);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#user-status .us-track{height:calc(var(--fs) * 1.3);min-width:4em}
+#user-status .us-val{font-size:var(--fs);right:calc(var(--fs) * .3);text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 3px #000}
+#user-status .us-track::after{background:repeating-linear-gradient(90deg,transparent 0 calc(var(--fs) * .55),rgba(0,0,0,.35) calc(var(--fs) * .55) calc(var(--fs) * .55 + 1px))}
+
+/* ── boss banner (built by ux.js around #boss-name) ─────────────────────────── */
+#ux-boss{position:relative;z-index:6;display:flex;align-items:center;gap:calc(var(--fs) * .7);max-width:100%;
+  padding:calc(var(--fs) * .25) calc(var(--fs) * .7);background:var(--plate);border:2px solid var(--accent);
+  box-shadow:0 2px 10px rgba(0,0,0,.5);flex:none}
+#ux-boss #boss-name{position:static;transform:none;max-width:none;flex:0 1 auto;min-width:0;font-size:var(--fs-lg);
+  letter-spacing:0;background:none;border:0;padding:0;text-shadow:2px 2px 0 #000}
+#ux-hp{display:flex;align-items:center;gap:calc(var(--fs) * .5);flex:1 1 auto;min-width:0}
+#ux-hp .ux-hp-lbl{font-size:var(--fs);color:#e8e0d0;font-weight:bold;flex:none}
+#ux-hp .ux-hp-track{position:relative;flex:1 1 auto;min-width:3em;height:calc(var(--fs) * 1.05);background:#0b0d12;
+  box-shadow:inset 0 0 0 2px rgba(0,0,0,.7);border:1px solid #6b5a2e;overflow:hidden}
+#ux-hp .ux-hp-fill{display:block;height:100%;width:0;background:var(--hpc,#6abe30);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--hpc,#6abe30) 60%,#fff),var(--hpc,#6abe30) 55%,color-mix(in srgb,var(--hpc,#6abe30) 75%,#000));
+  transition:width .4s}
+body.calm #ux-hp .ux-hp-fill{transition:none}
+#ux-hp .ux-hp-pct{font-size:var(--fs-key);line-height:1;color:var(--hpc,#6abe30);font-weight:900;flex:none;min-width:2.6em;text-align:right;
+  text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000,0 0 6px #000}
+#ux-boss.ux-none #ux-hp{display:none}
+#ux-boss[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 4px);z-index:60;width:max-content;max-width:min(26em,90vw);
+  background:#11141b;color:var(--tip-fg);border:1px solid var(--accent);padding:calc(var(--fs) * .35) calc(var(--fs) * .6);font-size:var(--fs);
+  font-weight:normal;line-height:1.35;white-space:normal;box-shadow:0 2px 8px rgba(0,0,0,.7);pointer-events:none}
+#ux-boss.ux-broken{border-color:#c83737}
+
+/* ── "what's happening now" caption, a lower third on the canvas floor ─────── */
+#ux-caption{position:absolute;left:50%;bottom:2.5%;transform:translateX(-50%);z-index:5;max-width:94%;
+  padding:calc(var(--fs) * .2) calc(var(--fs) * .8);background:var(--plate);border-left:4px solid var(--accent);
+  color:#fff;font-size:var(--fs-lg);font-weight:bold;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  text-shadow:2px 2px 0 #000;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+#ux-caption:empty{display:none}
+#ux-caption.ux-pop{animation:uxpop .35s ease-out}
+body.calm #ux-caption.ux-pop{animation:none}
+@keyframes uxpop{from{opacity:.25;transform:translate(-50%,6px)}to{opacity:1;transform:translate(-50%,0)}}
+#feed-counter{bottom:auto;top:4%;font-size:var(--fs-md);text-shadow:2px 2px 0 #000}
+
+/* ── stage overlays ─────────────────────────────────────────────────────────── */
+#overlay{font-size:var(--fs-lg)}
+#choice-overlay{padding-bottom:3%}
+#choice-overlay>div:first-child{font-size:var(--fs-lg) !important;margin-bottom:calc(var(--fs) * .5) !important;text-shadow:2px 2px 0 #000 !important}
+.skill-card{font-size:var(--fs-md);padding:calc(var(--fs) * .35) calc(var(--fs) * .7);margin:0 calc(var(--fs) * .3);max-width:12em}
+#plan-overlay pre{font-size:var(--fs);line-height:1.4}
+#plan-overlay>div{font-size:var(--fs-lg) !important}
+#guide-box{font-size:var(--fs);line-height:1.55;max-width:min(92%,48em);padding:calc(var(--fs) * 1)}
+
+/* ── minion rail ────────────────────────────────────────────────────────────── */
+#minion-rail{gap:calc(var(--fs) * .5);padding:calc(var(--fs) * .4) var(--fs);min-height:0}
+.minion{min-width:calc(var(--fs) * 4.6);padding:calc(var(--fs) * .25);gap:calc(var(--fs) * .2)}
+.minion canvas{height:calc(var(--fs) * 2.3)}
+.minion.boss{min-width:calc(var(--fs) * 5.6)}
+.minion.boss canvas{height:calc(var(--fs) * 2.9)}
+.minion-name,.minion.boss .minion-name{font-size:var(--fs);max-width:7em}
+.minion-hp{width:calc(var(--fs) * 3.6);height:calc(var(--fs) * .4)}
+.minion.boss .minion-hp{width:calc(var(--fs) * 4.4)}
+.minion-marker{font-size:var(--fs)}
+.minion-grave{font-size:var(--fs-md)}
+
+/* ── battle log ─────────────────────────────────────────────────────────────── */
+#log{min-height:calc(var(--fs) * 5.5);padding:calc(var(--fs) * .5) var(--fs)}
+.log-line{font-size:var(--fs);line-height:1.45}
+
+/* wide layout: the status panel is a sidebar → one stacked column (after the
+   generic panel grid above so it wins the cascade) */
+@media (min-width:1100px) and (min-aspect-ratio:4/3){
+  #user-status{display:flex;flex-direction:column;align-items:stretch;gap:calc(var(--fs) * .6);align-self:start}
+  #user-status .us-meters{grid-column:auto}
+  #user-status .us-meter .lbl,#stats .lbl,#progress .lbl{width:5.6em}
+}
+
+/* narrow windows: let the toolbar and the boss banner wrap instead of clipping */
+#top-bar{flex-wrap:wrap;row-gap:calc(var(--gap) * .6)}
+#ux-boss{flex-wrap:wrap;row-gap:calc(var(--fs) * .2)}
+#ux-hp{flex-basis:15em}
