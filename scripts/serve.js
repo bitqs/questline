@@ -35,6 +35,7 @@ function pinnedId(reqUrl) {
 }
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+const portraitRoutes = require('./portrait-routes');
 const PORT = Number(process.env.SLIME_PORT) || 4117;
 
 // ── route handlers ────────────────────────────────────────────────────────────
@@ -191,7 +192,7 @@ function handle404(res) {
 
 // Exact-match whitelist: no fs paths are derived from user input, so
 // traversal is structurally impossible.
-const STATIC_WHITELIST = new Set(['/arena.js', '/sequencer.js', '/moves.js', '/minions.js', '/audio.js', '/vendor/pixi.min.js', '/ux.js', '/ux.css', '/oracle.js', '/gear-sheet.js']);
+const STATIC_WHITELIST = new Set(['/arena.js', '/sequencer.js', '/moves.js', '/minions.js', '/audio.js', '/vendor/pixi.min.js', '/ux.js', '/ux.css', '/oracle.js', '/gear-sheet.js', '/portrait.js']);
 
 // Vendored audio (optional, dropped in later — e.g. ElevenLabs-generated SFX/BGM).
 // The regex is the whole guard: a flat filename, fixed extensions, no slashes or
@@ -305,6 +306,8 @@ function createServer() {
       handleStatic(url, res);
     } else if (req.method === 'GET' && AUDIO_RE.test(url)) {
       handleAudio(url, res);
+    } else if ((req.method === 'GET' || req.method === 'HEAD') && portraitRoutes.match(url)) {
+      portraitRoutes.handle(url, res); // boss portraits + /gallery (scripts/portrait-routes.js)
     } else {
       handle404(res);
     }

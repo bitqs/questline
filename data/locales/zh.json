@@ -109,6 +109,8 @@
   "wrapped.best": "最佳",
   "wrapped.cardSaved": "分享卡已保存",
   "wrapped.shareHint": "复制即发,晒出你这周:",
+  "wrapped.gallery": "本周 Boss 图鉴（{n} 张）",
+  "wrapped.galleryOpen": "先开 /slime:arena，再打开 /gallery",
   "wrapped.shareStats": "我这周的编码战绩(RPG 结算):⚔️ {dmg} 伤害 · 💀 {kills} 击杀 · 👑 {bosses} 个 boss · 🔥 连击 ×{combo}",
   "wrapped.sharePitch": "Slime 把真实的 Claude Code session 变成回合制 RPG(零影响)→ github.com/bitqs/slime",
   "boss.broken": "☠ {name} 濒死 — 补刀!",
