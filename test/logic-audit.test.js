@@ -269,6 +269,21 @@ test('prestige resets the stored level along with xp', () => {
   assert.equal(p.level, 1);
 });
 
+// ── tool-name census (drift guard): counts names, never content ────────────
+test('tool-census counts tool_use names and maps them to Slime roles', () => {
+  const { census, slimeRole } = require('../scripts/tool-census');
+  const dir = fs.mkdtempSync(path.join(ROOT, 'proj-'));
+  const now = new Date().toISOString();
+  const line = (names) => JSON.stringify({ type: 'assistant', timestamp: now,
+    message: { content: names.map((name, i) => ({ type: 'tool_use', id: 't' + i, name, input: { command: 'secret' } })) } });
+  fs.writeFileSync(path.join(dir, 's.jsonl'), [line(['Bash', 'TaskCreate']), line(['PowerShell', 'mcp__vmark__document']), '{bad json'].join('\n'));
+  const r = census(dir, Date.now() - 864e5);
+  assert.equal(r.uses, 4);
+  assert.deepEqual(Object.fromEntries(r.counts), { Bash: 1, TaskCreate: 1, PowerShell: 1, 'mcp__vmark__*': 1 });
+  assert.equal(slimeRole('TaskCreate'), 'minions');
+  assert.equal(slimeRole('PowerShell'), 'bash');
+});
+
 // ── 🟡 untrusted numeric profile fields reach the terminal unsanitized ─────
 test('HUD coerces level/prestige from profile.json before printing', () => {
   const hud = require('../core/hud');
