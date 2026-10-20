@@ -34,6 +34,8 @@ runHook((/** @type {HookPayload} */ p) => {
         boss.save(p.cwd, b);
       }
     }
+    // bestiary: tag test-runner results pass/fail for the Hydra's heads (display-only)
+    try { const ts = require('../core/bestiary').testSignal(p); if (ts) ev.test = ts; } catch {}
     state.appendEvent(id, ev);
     snap.combo = ev.combo ?? snap.combo;
     if (ev.dmg) snap.dmg = (snap.dmg || 0) + ev.dmg;
@@ -41,6 +43,7 @@ runHook((/** @type {HookPayload} */ p) => {
     if (ev.text) snap.lastText = ev.text;
     if (ev.dmg && p.cwd) {
       const b = boss.loadOrCreate(p.cwd, '');
+      try { require('../core/bestiary').tagBoss(b, '', snap.archetype); } catch {} // mid-turn respawn keeps the turn's species
       if (!b.estLines) b.estLines = require('../core/estimate').estLines(null);
       // In-fight arc (ATOM-P14): HP damage rides the live combo — grind early,
       // surge once the streak builds; one miss resets it. The per-hit cap below

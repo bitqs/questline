@@ -18,6 +18,8 @@ export interface BossState {
   testKillSigs?: number[];
   // chest lottery: tier sealed at spawn, revealed on defeat (ATOM-L02/L03)
   chestTier?: 'silver' | 'gold' | 'jackpot';
+  // bestiary species, fixed at spawn from the goal text (core/bestiary.js)
+  archetype?: string;
 }
 
 export interface Snapshot {
@@ -69,6 +71,7 @@ export interface Milestone {
   dmg?: number;       // lines changed during the fight
   kills?: number;     // minions felled
   maxCombo?: number;  // peak combo in the fight
+  archetype?: string; // bestiary species of the slain boss
 }
 
 export interface Quest {
@@ -136,6 +139,8 @@ export interface SlimeEvent {
   perk?: string;
   // cast/resolve: touched file, relative to the session cwd ('/'-separated) — the /world dungeon room
   file?: string;
+  archetype?: string;            // encounter: bestiary species
+  test?: 'pass' | 'fail';        // resolve: test-runner outcome (display-only)
 }
 
 /** Shape of JSON piped from the Claude Code statusline to our scripts. */
