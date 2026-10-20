@@ -12,7 +12,7 @@
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
-const { readSnapshot, eventsPath, newestSessionId, listSessions, ROOT, readProfile } = require('../core/state');
+const { readSnapshot, readEvents, eventsPath, newestSessionId, listSessions, ROOT, readProfile } = require('../core/state');
 const { readCache } = require('../core/usage');
 const { safeWrite, readJson } = require('../core/safe-io');
 const locale = require('../core/locale');
@@ -165,6 +165,35 @@ function handleSessions(res) {
   } catch { res.writeHead(500); res.end('{}'); }
 }
 
+// ── world map (/world): project dungeon + campaign overworld ──────────────────
+/** @param {ServerResponse} res */
+function handleWorldPage(res) {
+  try {
+    const body = fs.readFileSync(path.join(PUBLIC_DIR, 'world.html'));
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(body);
+  } catch { res.writeHead(404); res.end('Not found'); }
+}
+
+/** Dungeon payload. The project tree comes from the session snapshot's cwd —
+ *  never from request input (only ?session= and ?lang= are read, both validated).
+ *  @param {IncomingMessage} req @param {ServerResponse} res */
+function handleWorldData(req, res) {
+  try {
+    const id = pinnedId(req.url) || newestSessionId();
+    const snap = id ? readSnapshot(id) : null;
+    const data = require('../core/world').build(snap, id ? readEvents(id) : [], readProfile());
+    const q = new URL(req.url || '', 'http://localhost').searchParams.get('lang');
+    const lang = q === 'en' || q === 'zh' ? q : 'zh'; // stream surfaces default to zh
+    /** @type {Record<string, string>} */
+    const strings = {};
+    for (const [k, v] of Object.entries(locale.catalog('en'))) if (k.startsWith('world.')) strings[k] = String(v);
+    for (const [k, v] of Object.entries(locale.catalog(lang))) if (k.startsWith('world.')) strings[k] = String(v);
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify({ ...data, session: id, lang, strings }));
+  } catch { res.writeHead(500); res.end('{}'); }
+}
+
 /** @param {ServerResponse} res */
 function handle404(res) {
   res.writeHead(404);
@@ -173,7 +202,7 @@ function handle404(res) {
 
 // Exact-match whitelist: no fs paths are derived from user input, so
 // traversal is structurally impossible.
-const STATIC_WHITELIST = new Set(['/arena.js', '/sequencer.js', '/moves.js', '/minions.js', '/audio.js', '/vendor/pixi.min.js']);
+const STATIC_WHITELIST = new Set(['/arena.js', '/sequencer.js', '/moves.js', '/minions.js', '/audio.js', '/vendor/pixi.min.js', '/world.js']);
 
 // Vendored audio (optional, dropped in later — e.g. ElevenLabs-generated SFX/BGM).
 // The regex is the whole guard: a flat filename, fixed extensions, no slashes or
@@ -241,6 +270,10 @@ function createServer() {
       handleSessions(res);
     } else if (req.method === 'GET' && url === '/events') {
       handleEvents(req, res);
+    } else if (req.method === 'GET' && url === '/world') {
+      handleWorldPage(res);
+    } else if (req.method === 'GET' && url === '/world-data') {
+      handleWorldData(req, res);
     } else if (req.method === 'POST' && url === '/set-lang') {
       handleSetLang(req, res);
     } else if (req.method === 'GET' && STATIC_WHITELIST.has(url)) {

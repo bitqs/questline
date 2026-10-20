@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🗺️ Slime — Project Dungeon</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22><text y=%2213%22 font-size=%2213%22>🗺️</text></svg>">
+<style>
+:root{--bg:#0e1014;--panel:rgba(13,15,20,.88);--ink:#e8e0d0;--label:#cfa54a;--rule:#3a4256;--accent:#f0b541;--green:#6abe30;--red:#c83737}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:radial-gradient(circle at 50% 0,#1c2029,#0e1014);color:var(--ink);
+  font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Segoe UI",system-ui,sans-serif;user-select:none}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block}
+.plate{background:var(--panel);border:2px solid var(--rule);border-radius:8px;box-shadow:0 3px 12px rgba(0,0,0,.65)}
+/* top bar — every size scales with the window: ≥24px at 1080p, ≥14px on a laptop */
+#bar{position:fixed;top:1.2vh;left:1.2vh;right:1.2vh;display:flex;align-items:center;gap:1vh;z-index:5;flex-wrap:wrap}
+#title{font-size:max(18px,3.4vh);font-weight:900;color:var(--accent);padding:.4vh 1.4vh;text-shadow:0 2px 0 #000;white-space:nowrap}
+.btn{font:inherit;font-size:max(14px,2.4vh);font-weight:800;color:var(--accent);background:var(--panel);border:2px solid var(--rule);
+  border-radius:8px;padding:.5vh 1.3vh;cursor:pointer;text-decoration:none;white-space:nowrap;line-height:1.3}
+.btn:hover{border-color:var(--accent)}
+.btn.on{background:var(--accent);color:#1a1d24;border-color:var(--accent)}
+#spacer{flex:1}
+/* stat chips — the key numbers (≥56px at 1080p) */
+#stats{position:fixed;top:9vh;right:1.2vh;display:flex;gap:1vh;z-index:5}
+.chip{padding:.5vh 1.8vh;text-align:center;min-width:12vh}
+.chip .num{display:block;font-size:max(30px,6vh);font-weight:900;line-height:1.05;color:#fff;text-shadow:0 3px 0 #000;font-variant-numeric:tabular-nums}
+.chip .num small{font-size:.5em;color:#b9b2a3}
+.chip .lbl{display:block;font-size:max(14px,2.4vh);color:var(--label);font-weight:800}
+#chip-conq .num{color:var(--accent)}
+#legend{position:fixed;top:9vh;left:1.2vh;font-size:max(14px,2.3vh);font-weight:700;padding:.5vh 1.3vh;z-index:5;color:#d8d0c0;max-width:56vw}
+/* "now" caption — one focal sentence, plain Chinese, ≥32px at 1080p */
+#now{position:fixed;left:50%;bottom:2.4vh;transform:translateX(-50%);font-size:max(18px,3.8vh);font-weight:900;padding:.9vh 2.6vh;color:#fff;
+  white-space:nowrap;max-width:96vw;overflow:hidden;text-overflow:ellipsis;z-index:5;border-color:var(--accent);text-shadow:0 2px 0 #000}
+#now.edit{border-color:var(--green);color:#e9ffd6}
+#now.miss{border-color:var(--red)}
+#empty{position:fixed;inset:0;display:none;align-items:center;justify-content:center;font-size:max(18px,3.4vh);font-weight:800;color:var(--accent);z-index:4;text-align:center;padding:4vh}
+@media (max-aspect-ratio:1/1){#stats{top:auto;bottom:11vh}#legend{display:none}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="bar">
+  <span id="title" class="plate">🗺️ 项目地下城</span>
+  <a id="back-btn" class="btn" href="/">⚓ 竞技场</a>
+  <button id="tab-dungeon" class="btn on" type="button">🏰 地下城</button>
+  <button id="tab-campaign" class="btn" type="button">🗺️ 征战地图</button>
+  <span id="spacer"></span>
+  <button id="follow-btn" class="btn" type="button">🎥 跟随</button>
+  <button id="privacy-btn" class="btn" type="button">🙈 隐藏文件名</button>
+</div>
+<div id="legend" class="plate">迷雾 = 未探索 · 点亮 = 读过 · 🚩 = 改过</div>
+<div id="stats">
+  <div id="chip-expl" class="chip plate"><span class="num" id="n-expl">0</span><span class="lbl" id="l-expl">已探索</span></div>
+  <div id="chip-conq" class="chip plate"><span class="num" id="n-conq">0</span><span class="lbl" id="l-conq">已攻占</span></div>
+</div>
+<div id="now" class="plate">等待 Claude 行动…</div>
+<div id="empty"></div>
+<script src="/vendor/pixi.min.js"></script>
+<script src="/world.js"></script>
+</body>
+</html>

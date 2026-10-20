@@ -99,8 +99,8 @@ body.calm .minion-hp-fill{transition:none}
 #user-status .us-track::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0 7px,rgba(0,0,0,.4) 7px 8px)}
 body.calm #user-status .us-fill{transition:none}
 #user-status .us-val{position:absolute;right:3px;top:50%;transform:translateY(-50%);z-index:2;color:#fff;font-size:8px;font-weight:bold;text-shadow:1px 1px 0 #000,0 0 2px #000}
-#calm-btn,#help-btn,#day-btn,#music-btn,#sfx-btn,#lang-btn,#collapse-btn,#gh-btn,#issue-btn{position:relative;z-index:4;flex-shrink:0;background:var(--btn-bg);color:var(--btn-fg);border:1px solid var(--btn-border);font-family:monospace;font-size:11px;width:19px;height:19px;cursor:pointer;padding:0;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
-#calm-btn:hover,#help-btn:hover,#day-btn:hover,#music-btn:hover,#sfx-btn:hover,#lang-btn:hover,#collapse-btn:hover,#gh-btn:hover,#issue-btn:hover{color:#fff;box-shadow:inset 0 0 0 1px var(--accent)}
+#calm-btn,#help-btn,#day-btn,#music-btn,#sfx-btn,#lang-btn,#collapse-btn,#gh-btn,#issue-btn,#world-btn{position:relative;z-index:4;flex-shrink:0;background:var(--btn-bg);color:var(--btn-fg);border:1px solid var(--btn-border);font-family:monospace;font-size:11px;width:19px;height:19px;cursor:pointer;padding:0;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+#calm-btn:hover,#help-btn:hover,#day-btn:hover,#music-btn:hover,#sfx-btn:hover,#lang-btn:hover,#collapse-btn:hover,#gh-btn:hover,#issue-btn:hover,#world-btn:hover{color:#fff;box-shadow:inset 0 0 0 1px var(--accent)}
 #session-picker{position:relative;z-index:4;flex-shrink:1;min-width:0;max-width:200px;margin-left:6px;background:var(--btn-bg);color:var(--btn-fg);border:1px solid var(--btn-border);font-family:monospace;font-size:10px;height:19px;cursor:pointer}
 #lang-btn{font-size:9px;font-weight:bold;letter-spacing:0}
 /* top-bar hover tooltips — same styled bubble as the status bar, anchored below-right */
@@ -128,6 +128,7 @@ body.arena-collapsed #stage-wrap{display:none}
   <button id="calm-btn" data-tip="Flash / calm toggle" aria-label="Flash / calm toggle">✨</button>
   <button id="lang-btn" data-tip="Switch to Chinese" aria-label="Language">🌐</button>
   <button id="collapse-btn" data-tip="Collapse the arena" aria-label="Collapse the arena" aria-pressed="false">⊟</button>
+  <a id="world-btn" href="/world" data-tip="Dungeon map · 地下城地图" aria-label="Dungeon map">🗺️</a>
   <button id="help-btn" data-tip="Game guide (h)" aria-label="Game guide" aria-expanded="false" aria-controls="guide-overlay">?</button>
   <a id="gh-btn" href="https://github.com/bitqs/slime" target="_blank" rel="noopener noreferrer" data-tip="Slime on GitHub" aria-label="Slime on GitHub">🐙</a>
   <a id="issue-btn" href="https://github.com/bitqs/slime/issues/new" target="_blank" rel="noopener noreferrer" data-tip="Report an issue" aria-label="Report an issue">🐛</a>

@@ -134,6 +134,8 @@ export interface SlimeEvent {
   tier?: number;
   chestTier?: 'silver' | 'gold' | 'jackpot';
   perk?: string;
+  // cast/resolve: touched file, relative to the session cwd ('/'-separated) — the /world dungeon room
+  file?: string;
 }
 
 /** Shape of JSON piped from the Claude Code statusline to our scripts. */
