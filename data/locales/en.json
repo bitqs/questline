@@ -133,9 +133,11 @@
   "oracle.r.sessions": "most expensive sessions",
   "oracle.r.models": "by model",
   "oracle.r.days": "by day",
-  "oracle.r.agentHour": "one busy agent-hour ≈ {pct}% of the week",
+  "oracle.r.agentHour": "one busy agent-hour ≈ {pct} of the week",
   "oracle.r.subs": "{n} subagents",
   "oracle.r.empty": "no assistant usage found since {since}",
+  "oracle.r.estUsed": "est. week used",
+  "oracle.resetAt": "resets {t}",
   "oracle.sageSprint": "💡 Sage: 🔮 sprinting — at the last hour's {rate}%/h your weekly Token would run dry {eta}. Fine for a burst, not for the day.",
   "oracle.sprint": "⚡ but at the last hour's sprint ({rate}%/h) it runs out {eta}"
 }

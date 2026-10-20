@@ -50,6 +50,7 @@ $SLIME_ROOT/
 ├── sessions/<id>.json    live Snapshot (latest derived game state)
 ├── profile.json          cross-session player profile (level, milestones)
 ├── usage.json            token-usage cache (drives HP% and rest banners)
+├── usage-history.json    🔮 bounded rate-limit history ring (written ONLY by statusline.js)
 └── reports/<id>.txt      rendered turn reports
 ```
 
@@ -95,6 +96,7 @@ Invoked by the matching `commands/*.md` slash command:
 | `battlelog.js`   | `/battlelog`     | This session's turn reports |
 | `milestones.js`  | `/milestones`    | The Milestone Wall |
 | `wrapped.js`     | `/wrapped`       | Weekly Wrapped stats (last 7 days) |
+| `oracle.js`      | `/oracle`        | 🔮 Token Oracle: offline, read-only weekly transcript analytics (eq usage, per project/session, subagent share, cache hit, calibration) |
 | `defeat.js`      | — (legacy)       | Manual kill+reward CLI. Kills now auto-confirm at Stop via `core/defeat-flow.js`; no slash command points here anymore. |
 | `namer.js`       | —                | Detached async boss namer (hooks can't wait on the 2s cap, so naming runs out-of-band) |
 | `demo-feed.js`   | —                | Synthesize a fake session to eyeball the arena without real work |
@@ -114,6 +116,8 @@ Invoked by the matching `commands/*.md` slash command:
 | `progression.js`  | Pure XP/level/title/badge engine: `xpForDefeat`, `levelFor`, `deriveStats`, `evaluateBadges`. |
 | `defeat-flow.js`  | Shared post-kill reward text + events (`rewardLines`, `emitRewards`), used by the Stop hook, the auto-down path, and `defeat.js`. |
 | `usage.js`        | Token-usage cache → HP%, rest time. Relays official statusline fields to hooks. |
+| `oracle.js`       | 🔮 Burn-rate forecast for the 5h/7d windows: history ring (statusline-written), ETA vs reset, Sage line, HUD glyph. Pure `forecast()` is shared by `/oracle` (serve.js) and the CLI. |
+| `oracle-ledger.js`| Offline transcript ledger for `/slime:oracle` — never imported by hooks or the statusline. |
 | `estimate.js`     | Gamified token-cost heuristic (deliberately NOT a real estimator — avoids any LLM call). |
 | `report.js`       | Turn-report aggregate + progress-bar (`bar()`) rendering. |
 | `hud.js`          | Composes the one-line statusline string. Owns `sanitize` (strips control chars/ANSI) and `uiLink` (the live, port-aware `[HUD]` hyperlink). |

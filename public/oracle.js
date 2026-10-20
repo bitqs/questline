@@ -155,7 +155,7 @@
     // x ticks: days (week) or hours (5h)
     const step = f.kind === 'five' ? 3600 : 86400;
     g.font = font(fs * 0.9);
-    const resetTxt = `${when(f, t1)} ${T('oracle.reset')}`;
+    const resetTxt = T('oracle.resetAt', { t: when(f, t1) });
     const resetLeft = X(t1) - fs * 0.3 - g.measureText(resetTxt).width - fs * 0.6;
     const d0 = new Date(t0 * 1000); if (f.kind === 'five') d0.setMinutes(0, 0, 0); else d0.setHours(0, 0, 0, 0);
     for (let t = d0.getTime() / 1000 + step; t < t1; t += step) {
@@ -221,7 +221,7 @@
     label(`${T('oracle.now')} ${Math.round(f.used)}%`, nx - fs * 0.6, ny - fs * 1.05, '#ffffff', 'right', fs * 1.1, true);
     // reset marker
     g.strokeStyle = TEAL; g.lineWidth = Math.max(2, fs * 0.12); g.beginPath(); g.moveTo(X(t1), Tp); g.lineTo(X(t1), Tp + ph); g.stroke();
-    label(`${when(f, t1)} ${T('oracle.reset')}`, X(t1) - fs * 0.3, Tp + ph + fs * 1.05 + (f.kind === 'five' ? 0 : 0), TEAL, 'right', fs * 0.9, true);
+    label(resetTxt, X(t1) - fs * 0.3, Tp + ph + fs * 1.05, TEAL, 'right', fs * 0.9, true);
   }
 
   function render() { if (!open) return; renderText(); drawChart(); }

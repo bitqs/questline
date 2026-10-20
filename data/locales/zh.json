@@ -172,9 +172,11 @@
   "oracle.r.sessions": "最贵的会话",
   "oracle.r.models": "按模型",
   "oracle.r.days": "按天",
-  "oracle.r.agentHour": "一个忙碌 agent 跑 1 小时 ≈ 周额度的 {pct}%",
+  "oracle.r.agentHour": "一个忙碌 agent 跑 1 小时 ≈ 周额度的 {pct}",
   "oracle.r.subs": "{n} 个子 agent",
   "oracle.r.empty": "自 {since} 起没有找到 API 用量",
+  "oracle.r.estUsed": "估算本周已用",
+  "oracle.resetAt": "{t} 重置",
   "oracle.sageSprint": "💡 贤者: 🔮 冲刺太猛 — 按最近 1 小时 {rate}%/小时 的速度，本周额度 {eta} 就见底。短冲可以，别跑一整天。",
   "oracle.sprint": "⚡ 但按最近 1 小时的冲刺速度（{rate}%/小时），{eta} 就见底"
 }
