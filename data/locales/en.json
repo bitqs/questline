@@ -95,5 +95,8 @@
   "egg.perk.crit": "💥 Crit +0.5%",
   "egg.perk.combo": "🔥 Combo cap +2%",
   "ach.eggsHeader": "🥚 Slime Eggs — {total}",
-  "ach.eggLine": "  {perk} ×{count}"
+  "ach.eggLine": "  {perk} ×{count}",
+  "hud.openHintWin": "🟢 Slime arena live — Ctrl+Click the [HUD] link in your statusline to watch the battle.",
+  "arena.live": "⚔️ Arena live — open {url}",
+  "arena.failed": "✖ Arena did not start on port {port} — another app may be using it. Set SLIME_PORT to a free port and run /slime:arena again."
 }

@@ -82,7 +82,7 @@ runHook((p) => {
     if (autoOn) {
       try {
         const locale = require('../core/locale');
-        msgs.push(locale.t('hud.openHint', locale.current()));
+        msgs.push(locale.t(process.platform === 'win32' ? 'hud.openHintWin' : 'hud.openHint', locale.current()));
       } catch {}
     }
     const upd = require('../core/update-check').checkUpdate();

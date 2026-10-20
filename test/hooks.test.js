@@ -381,7 +381,8 @@ test('auto-HUD installs the statusline + emits the [HUD] open hint', () => {
   const settings = JSON.parse(fs.readFileSync(path.join(cfgDir, 'settings.json'), 'utf8'));
   assert.match(settings.statusLine.command, /statusline\.js/);
   assert.equal(settings.statusLine.refreshInterval, 2); // ⏱ ticks live (matches /slime:setup)
-  assert.match(JSON.parse(out).systemMessage, /Cmd\+Click.*\[HUD\]/);
+  // Windows terminals (Windows Terminal, VS Code) open OSC-8 links with Ctrl+Click
+  assert.match(JSON.parse(out).systemMessage, process.platform === 'win32' ? /Ctrl\+Click.*\[HUD\]/ : /Cmd\+Click.*\[HUD\]/);
 });
 
 test('auto-HUD never overwrites a corrupt settings.json', () => {
