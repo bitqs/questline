@@ -2,7 +2,7 @@
 // chest — boss-kill lottery. The tier is SEALED when the boss spawns and only
 // revealed on defeat (ATOM-L02/L03: the player can't reroll by stalling, and
 // the reveal stays a surprise). Pure + deterministic, never throws.
-const { hash } = require('./mapper');
+const { u32 } = require('./rng'); // mixed draws: sequential seeds must not cluster
 
 /** @typedef {import('./types').BossState} BossState */
 /** @typedef {{ id: string, weight: number, xp: number, nameKey: string, fx: string }} Reward */
@@ -31,7 +31,7 @@ function rollTier(seed, chestCount, bonus = 0) {
   if (chestCount >= 0 && chestCount < NEWBIE_SEQ.length) return NEWBIE_SEQ[chestCount];
   /** @param {string} salt @param {number} chance @returns {boolean} */
   const gate = (salt, chance) =>
-    (hash(salt + String(seed)) % 10000) < Math.round(Math.min(1, Math.max(0, chance + bonus)) * 10000);
+    (u32(salt + String(seed)) % 10000) < Math.round(Math.min(1, Math.max(0, chance + bonus)) * 10000);
   if (gate('tier-j:', JACKPOT_CHANCE)) return 'jackpot';
   if (gate('tier-g:', GOLD_CHANCE)) return 'gold';
   return 'silver';
@@ -57,14 +57,14 @@ function open(seed, tier, rewards, bonus = 0) {
   /** @type {Reward | null} */
   let reward = null;
   if (totalW > 0) {
-    let pick = hash('chest-pick:' + String(seed)) % totalW;
+    let pick = u32('chest-pick:' + String(seed)) % totalW;
     for (const r of pool) {
       if (pick < w[r.id]) { reward = r; break; }
       pick -= w[r.id];
     }
   }
   const eggChance = Math.min(1, Math.max(0, CHEST_EGG_CHANCE[t] + bonus));
-  const egg = (hash('chest-egg:' + String(seed)) % 10000) < Math.round(eggChance * 10000);
+  const egg = (u32('chest-egg:' + String(seed)) % 10000) < Math.round(eggChance * 10000);
   return { tier: t, reward, egg };
 }
 

@@ -89,21 +89,24 @@ function render(snap, stdinJson, tips, now, usageCache, lang, live, level, quest
   const l = lang || locale.current();
   /** @param {string} key @param {Record<string, unknown>} [vars] @returns {string} */
   const T = (key, vars) => locale.fmt(locale.t(key, l), vars);
-  // numeric slots are coerced (num): profile.json is replayed here on every keystroke
-  const pr = num(prestige) ? ` ⟳${num(prestige)}` : '';
-  const lv = num(level) ? ` ✦Lv${num(level)}` : '';
+  // profile.json is untrusted state replayed on every keystroke: badge slots are positive integers only
+  /** @param {unknown} v @returns {number} */
+  const posInt = (v) => { const n = Math.floor(num(v)); return n > 0 ? n : 0; };
+  prestige = posInt(prestige); level = posInt(level); streak = posInt(streak); eggs = posInt(eggs);
+  const pr = prestige ? ` ⟳${prestige}` : '';
+  const lv = level ? ` ✦Lv${level}` : '';
   const q = quest ? ` 🎯${sanitize(quest, 12)}` : '';
   // daily streak badge (only once it's a real streak, so a single day isn't noise)
-  const st = num(streak) >= 2 ? ` 🔥${num(streak)}d` : '';
-  const eg = num(eggs) ? ` 🥚${num(eggs)}` : '';
-  const hpVal = usage.hp(usageCache);
-  const wtkVal = usage.week(usageCache);
+  const st = streak >= 2 ? ` 🔥${streak}d` : '';
+  const eg = eggs ? ` 🥚${eggs}` : '';
+  const hpVal = usage.hp(usageCache, now);
+  const wtkVal = usage.week(usageCache, now);
   // DTK (daily, 5h window) + WTK (weekly, 7-day window) meters, labelled.
   const meters = [hpVal != null ? `⚡ DTK${hpVal}%` : '', wtkVal != null ? `🏕 WTK${wtkVal}%` : ''].filter(Boolean).join('  ');
   const og = require('./oracle').glyph(usageCache, now, l); // 🔮 forecast: shown only when a window runs dry before its reset
   const mSuffix = (meters ? ' ' + meters : '') + (og ? ' ' + sanitize(og, 16) : '');
   if (hpVal === 0) {
-    const t = usage.restTime(usageCache);
+    const t = usage.restTime(usageCache, now);
     return t ? T('hud.restAt', { time: t }) : T('hud.restSoon');
   }
   if (!snap) return T('hud.idle');

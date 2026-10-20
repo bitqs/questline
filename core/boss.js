@@ -72,7 +72,7 @@ function compressName(cwd) {
 function nameBoss(prompt, cwd, lang) {
   const found = TYPES.find(([re]) => re.test(prompt || ''));
   const type = found ? found[1] : 'Golem';
-  const base = compressName(cwd);
+  const base = compressName(anchor(cwd));
   const h = hash(prompt || '');
   if (lang === 'zh') {
     const adj = EPITHETS_ZH[type][h % EPITHETS_ZH[type].length];
@@ -82,9 +82,24 @@ function nameBoss(prompt, cwd, lang) {
   return `The ${ep} ${base} ${TYPES_EN[type]}`;
 }
 
+/** The project a hook cwd belongs to. Claude Code's hook `cwd` follows every
+ *  `cd` Claude runs (46 of 71 real sessions changed it, always into a subdir),
+ *  while CLAUDE_PROJECT_DIR "stays put" at the root the session started in.
+ *  Keying bosses on the raw cwd split one fight into a boss per subdirectory;
+ *  anything inside the project root now maps to the root. Outside the root,
+ *  or without the env var (CLI scripts, tests), the cwd is used as-is.
+ *  @param {string | null | undefined} cwd @returns {string} */
+function anchor(cwd) {
+  const c = String(cwd || '');
+  const root = process.env.CLAUDE_PROJECT_DIR;
+  if (!root || !c) return c;
+  const rel = path.relative(root, c);
+  return (rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel))) ? root : c;
+}
+
 /** @param {string} cwd @returns {string} */
 function bossPath(cwd) {
-  return path.join(state.ROOT, 'bosses', `${hash(cwd)}.json`);
+  return path.join(state.ROOT, 'bosses', `${hash(anchor(cwd))}.json`);
 }
 
 /** @param {string} cwd @param {string | null | undefined} prompt @param {string} [lang] @returns {BossState} */
@@ -107,7 +122,7 @@ function clear(cwd) {
 
 /** @param {string} cwd @param {number} idx @param {string} [lang] @returns {string} */
 function minionLabel(cwd, idx, lang) {
-  const base = compressName(cwd);
+  const base = compressName(anchor(cwd));
   return lang === 'zh' ? `${base}·小兵 ${idx + 1}` : `${base} mob ${idx + 1}`;
 }
 
@@ -121,7 +136,7 @@ function recordDefeat(cwd, b, stats = {}) {
   const prof = state.readProfile();
   const m = {
     boss: b.name, date: new Date().toISOString().slice(0, 10),
-    turns: b.turns || 0, project: cwd,
+    turns: b.turns || 0, project: anchor(cwd),
     at: Date.now(),
     dmg: typeof stats.dmg === 'number' ? stats.dmg : (b.dmgTaken || 0),
     kills: stats.kills || 0,
@@ -180,4 +195,4 @@ function recordDefeat(cwd, b, stats = {}) {
   };
 }
 
-module.exports = { nameBoss, loadOrCreate, save, clear, bossPath, compressName, minionLabel, recordDefeat };
+module.exports = { nameBoss, loadOrCreate, save, clear, bossPath, anchor, compressName, minionLabel, recordDefeat };

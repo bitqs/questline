@@ -264,6 +264,9 @@ test('TodoWrite: >3 fresh kills collapse into one multi-kill event', () => {
 });
 
 test('stop hook auto-defeats a broken boss: milestone + boss_down + file gone', () => {
+  // a real session always prompts first (that spawns the boss); a todo update
+  // with no fight in progress must not spawn-and-break one (phantom kill)
+  run('hook-prompt.js', { session_id: 's9', cwd: '/tmp/auto', prompt: 'fix the bug' });
   run('hook-posttool.js', {
     session_id: 's9', cwd: '/tmp/auto', tool_name: 'TodoWrite',
     tool_input: { todos: [{ content: 'a', activeForm: 'a', status: 'completed' }] }, tool_response: {},

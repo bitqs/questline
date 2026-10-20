@@ -107,8 +107,21 @@ function writeSnapshot(id, snap) {
 
 /** @returns {Profile} */
 function readProfile() {
-  return readJson(profilePath(), null)
-    || { milestones: [], totals: { turns: 0, dmg: 0, kills: 0 }, gear: {} };
+  const raw = readJson(profilePath(), null);
+  // a partial / hand-edited profile (e.g. {"xp":120}) must not crash the hooks
+  // that dereference these containers — Stop used to throw on `totals.turns`
+  // and silently skip the turn report, streak and quests every turn
+  const p = /** @type {Profile} */ (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {});
+  if (!Array.isArray(p.milestones)) p.milestones = [];
+  const t = p.totals && typeof p.totals === 'object' ? p.totals : /** @type {Profile['totals']} */ ({});
+  p.totals = { ...t, turns: Number(t.turns) || 0, dmg: Number(t.dmg) || 0, kills: Number(t.kills) || 0 };
+  if (!p.gear || typeof p.gear !== 'object') p.gear = {};
+  // numbers stay numbers: a string xp "120" turned `xp + 385` into "120385…"
+  // (string concat) and one kill into level 15517
+  for (const k of /** @type {const} */ (['xp', 'level', 'prestige', 'chestCount'])) {
+    if (p[k] != null && typeof p[k] !== 'number') p[k] = Number(p[k]) || 0;
+  }
+  return p;
 }
 
 /** @param {Profile} p @returns {boolean} */
