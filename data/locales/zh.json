@@ -134,5 +134,8 @@
   "egg.perk.crit": "💥 暴击 +0.5%",
   "egg.perk.combo": "🔥 连击上限 +2%",
   "ach.eggsHeader": "🥚 史莱姆蛋 — {total}",
-  "ach.eggLine": "  {perk} ×{count}"
+  "ach.eggLine": "  {perk} ×{count}",
+  "hud.openHintWin": "🟢 Slime 竞技场已启动 — Ctrl+左键点击状态栏的 [HUD] 链接看战斗画面。",
+  "arena.live": "⚔️ 竞技场已开启 — 打开 {url}",
+  "arena.failed": "✖ 竞技场没能在端口 {port} 启动 — 可能被其他程序占用。把 SLIME_PORT 设为空闲端口后再运行 /slime:arena。"
 }

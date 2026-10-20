@@ -281,6 +281,8 @@ if (require.main === module) {
   });
 
   const shutdown = () => { arenaStatus.clearMarker(); process.exit(0); };
+  // retire once this plugin version is orphaned/deleted by an update (core/arena-watchdog.js)
+  require('../core/arena-watchdog').watch(path.join(__dirname, '..'), shutdown, Number(process.env.SLIME_WATCHDOG_MS) || 15000);
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
   process.on('exit', () => arenaStatus.clearMarker());
