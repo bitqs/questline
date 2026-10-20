@@ -19,7 +19,7 @@ runHook((/** @type {HookPayload} */ p) => {
     // anti-farm: a green test run pays one kill per distinct command per fight.
     // Re-running the same suite keeps the resolve but earns nothing; a different
     // command is a fresh kill. Signatures die with the boss file on defeat.
-    if (ev.kill && p.cwd && (p.tool_name || '') === 'Bash') {
+    if (ev.kill && p.cwd && mapper.category(p.tool_name) === 'bash') {
       const sig = mapper.hash(String((p.tool_input && (p.tool_input.command || p.tool_input.cmd)) || ''));
       const b = boss.loadOrCreate(p.cwd, '');
       const sigs = Array.isArray(b.testKillSigs) ? b.testKillSigs : [];
@@ -103,15 +103,25 @@ runHook((/** @type {HookPayload} */ p) => {
         }
       }
     }
-    if ((p.tool_name || '') === 'TodoWrite' && p.tool_input && p.tool_input.todos && p.cwd) {
+    // todos: TodoWrite (whole list) or TaskCreate/TaskUpdate (deltas, the
+    // default in current Claude Code) → one full list
+    const tasks = require('../core/tasks');
+    const isTaskTool = tasks.isTaskTool(p.tool_name);
+    const todos = p.cwd ? tasks.fromPayload(p, isTaskTool ? snap.taskList : undefined) : null;
+    if (todos && p.cwd) {
       const lang = locale.current();
       const hud = require('../core/hud');
       const { hash } = require('../core/mapper');
-      const todos = p.tool_input.todos;
       const cwd = p.cwd;
-      const b = boss.loadOrCreate(cwd, '');
+      // only a live fight reacts to todos: after an auto-down the boss file is
+      // gone, and spawning a fresh boss here and breaking it handed out a
+      // phantom second kill (full XP + chest) at Stop
+      const hasBoss = require('node:fs').existsSync(boss.bossPath(cwd));
+      const b = hasBoss ? boss.loadOrCreate(cwd, '') : null;
       const allDone = todos.length > 0 && todos.every((t) => t.status === 'completed');
-      if (allDone && b.hp > 0) {
+      if (!b) {
+        // no fight in progress — rail only
+      } else if (allDone && b.hp > 0) {
         if ((b.fightDmg || 0) >= 0.25 * (b.estLines || 40)) {
           // every minion is down after a real fight (≥25% of the budget in
           // actual edits) — ULTIMATE finisher
@@ -136,18 +146,23 @@ runHook((/** @type {HookPayload} */ p) => {
         b.broken = false;
         b.hp = Math.max(1, Math.round(100 * (1 - (b.dmgTaken || 0) / (b.estLines || 1))));
       }
-      boss.save(cwd, b);
-      snap.boss = { name: b.name, hp: b.hp, broken: !!b.broken };
+      if (b) {
+        boss.save(cwd, b);
+        snap.boss = { name: b.name, hp: b.hp, broken: !!b.broken };
+      }
 
       // minion rail snapshot + kill diff
       const list = todos.map((todo, i) => ({
+        ...(todo.id != null ? { id: String(todo.id) } : {}),
         content: hud.sanitize(todo.content, 80),
         status: String(todo.status || 'pending'),
         label: boss.minionLabel(cwd, i, lang),
         activeForm: hud.sanitize(todo.activeForm, 60),
-        form: hash(String(todo.content || '')), // full seed → intrinsic slime variety
+        // full seed → intrinsic slime variety (kept stable across Task deltas)
+        form: typeof todo.form === 'number' ? todo.form : hash(String(todo.content || '')),
       }));
-      const prevDone = new Set((Array.isArray(snap.todos) ? snap.todos : [])
+      const prevList = isTaskTool ? snap.taskList : snap.todos;
+      const prevDone = new Set((Array.isArray(prevList) ? prevList : [])
         .filter((t) => t.status === 'completed').map((t) => t.content));
       const fresh = list.filter((t) => t.status === 'completed' && !prevDone.has(t.content));
       if (fresh.length > 3) {
@@ -162,6 +177,9 @@ runHook((/** @type {HookPayload} */ p) => {
       }
       if (fresh.length) snap.lastText = locale.fmt(locale.t('minion.down', lang), { minion: fresh[fresh.length - 1].content });
       snap.todos = list;
+      // Task deltas need the last full list; it outlives an auto-down (which
+      // clears the rail) because the tasks themselves live on in Claude Code
+      if (isTaskTool) snap.taskList = list;
     }
     // Auto-down: a finished boss (broken, HP 0) leaves the stage at once instead
     // of lingering until Stop. Both break paths (dmg-exhaustion and all-todos-done)
@@ -191,12 +209,14 @@ runHook((/** @type {HookPayload} */ p) => {
     }
     snap.updated = Date.now();
     state.writeSnapshot(id, snap);
-    if (p.tool_name === 'AskUserQuestion') {
+    // a failed question/plan call is neither an answer nor an approval
+    const failed = p.hook_event_name === 'PostToolUseFailure';
+    if (!failed && p.tool_name === 'AskUserQuestion') {
       const ans = (p.tool_response && p.tool_response.answers) || {};
       const chosen = Object.values(ans).filter((v) => typeof v === 'string').map((v) => v.slice(0, 60));
       state.appendEvent(id, { t: Date.now(), kind: 'choice_made', chosen });
     }
-    if (p.tool_name === 'ExitPlanMode') {
+    if (!failed && p.tool_name === 'ExitPlanMode') {
       state.appendEvent(id, { t: Date.now(), kind: 'plan_approved' });
     }
   }

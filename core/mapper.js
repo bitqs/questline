@@ -31,7 +31,7 @@ function category(tool) {
   if (simple === 'grep' || simple === 'rg') return 'grep';
   if (simple === 'edit' || simple === 'notebookedit' || simple === 'apply_patch') return 'edit';
   if (simple === 'write') return 'write';
-  if (simple === 'bash' || simple === 'exec_command' || simple === 'shell_command') return 'bash';
+  if (simple === 'bash' || simple === 'powershell' || simple === 'exec_command' || simple === 'shell_command') return 'bash';
   if (simple === 'agent' || simple === 'task' || t.startsWith('multi_tool_use.')) return 'agent';
   if (t.startsWith('web') || t.startsWith('browser') || simple === 'open' || simple === 'click') return 'web';
   if (simple === 'skill') return 'skill';
@@ -113,7 +113,40 @@ function cast(payload, count, lang) {
   return { t: Date.now(), kind: 'cast', tool, text };
 }
 
-const TEST_CMD = /\b(test|spec|pytest|jest|vitest|tape|--test)\b/;
+// A green test run = a command segment that INVOKES a test runner. Matching the
+// bare word (the old /\b(test|spec|…)\b/) also paid kills for `cd test`,
+// `cat foo.test.js`, `mkdir test`… — 73% of matches in a week of real use.
+const TEST_RUNNERS = [
+  /^(npm|pnpm|yarn|bun)(\.cmd)?\s+(run\s+)?(test|t)(:[\w:.-]+)?(\s|$)/,   // npm test, npm run test:unit
+  /^(npm|pnpm|yarn|bun)(\.cmd)?\s+run\s+[\w:.-]*test[\w:.-]*(\s|$)/,      // npm run e2e-test
+  /^(jest|vitest|mocha|ava|tape|tap|pytest|py\.test|rspec|phpunit|ctest|tox|nox|karma)(\.cmd)?(\s|$)/,
+  /^(playwright|cypress)\s+(test|run)\b/,
+  /^node\s+(-[-\w]+(=\S+)?\s+)*--test(\s|$)/,                            // node --test
+  /^node\s+\S*\.(test|spec)\.[cm]?[jt]s(\s|$)/,                          // node a.test.js
+  /^node\s+(\S*[\\/])?(tests?|__tests__|spec)[\\/]\S+\.[cm]?[jt]s(\s|$)/, // node test/run.js
+  /^(python[\d.]*|py)(\.exe)?\s+(-\w+\s+)*-m\s+(pytest|unittest|nose2?)\b/,
+  /^(go|cargo|deno|dotnet|swift|mix|bazel|bazelisk|flutter|dart|stack|cabal|lein)\s+test\b/,
+  /^(mvnw?|gradlew?|sbt)(\.bat|\.cmd)?\s+(-\S+\s+)*test\b/,
+  /^make\s+(-\S+\s+)*(test|check)\b/,
+];
+// stripped from the front of a segment before matching: env assignments,
+// launchers and package-runner prefixes
+const WRAPPERS = /^(\w+=\S*\s+|(time|env|sudo|nice|nohup|exec|command|call|&)\s+|timeout\s+\S+\s+|cross-env\s+|(npx|pnpx|bunx|yarn\s+dlx|pnpm\s+(exec|dlx)|uv\s+run|poetry\s+run|pipenv\s+run|pdm\s+run|rye\s+run|hatch\s+run|bundle\s+exec)\s+(--?\S+\s+)*)/;
+
+/** Does this shell command run a test suite? @param {unknown} cmd @returns {boolean} */
+function isTestRun(cmd) {
+  for (let seg of String(cmd || '').split(/&&|\|\||[;|\n]/)) {
+    seg = seg.trim().replace(/^[({]\s*/, '');
+    for (let i = 0; i < 6; i++) {
+      // drop wrappers, then a path on the command word (./node_modules/.bin/jest → jest)
+      const next = seg.replace(WRAPPERS, '').replace(/^\S*[\\/](?=[^\\/\s]+(\s|$))/, '');
+      if (next === seg) break;
+      seg = next;
+    }
+    if (TEST_RUNNERS.some((re) => re.test(seg))) return true;
+  }
+  return false;
+}
 
 /** @param {unknown} s @returns {number} */
 function lineCount(s) { return s ? String(s).split('\n').length : 0; }
@@ -146,10 +179,21 @@ function resolve(payload, snap = {}, lang) {
   const tool = payload.tool_name || 'Unknown';
   const cat = category(tool);
   const input = inputBag(payload.tool_input || {});
-  const isError = Boolean(payload.tool_response && payload.tool_response.is_error);
+  // Current Claude Code reports failed tools via the PostToolUseFailure event
+  // (PostToolUse only fires on success), so tool_response.is_error never comes.
+  // A user interrupt is not the tool backfiring.
+  const failed = payload.hook_event_name === 'PostToolUseFailure';
+  const interrupted = failed && payload.is_interrupt === true;
+  const isError = !interrupted && (failed || Boolean(payload.tool_response && payload.tool_response.is_error));
   let combo = snap.combo || 0;
   /** @type {SlimeEvent} */
   const ev = { t: Date.now(), kind: 'resolve', tool };
+
+  if (interrupted) {
+    ev.combo = combo;
+    ev.text = '';
+    return ev;
+  }
 
   if (isError) {
     ev.hit = true;
@@ -169,7 +213,7 @@ function resolve(payload, snap = {}, lang) {
     return ev;
   }
 
-  if (cat === 'bash' && TEST_CMD.test(String(input.command || input.cmd || ''))) {
+  if (cat === 'bash' && isTestRun(input.command || input.cmd)) {
     ev.kill = true;
     ev.combo = combo;
     ev.text = lang
@@ -183,4 +227,4 @@ function resolve(payload, snap = {}, lang) {
   return ev;
 }
 
-module.exports = { cast, resolve, category, target, hash, VERBS, ICONS };
+module.exports = { cast, resolve, category, target, hash, isTestRun, VERBS, ICONS };
