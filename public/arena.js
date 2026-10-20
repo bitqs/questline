@@ -1485,6 +1485,30 @@
   let langPinned = (() => { try { return !!localStorage.getItem('slimeLang'); } catch (e) { return false; } })();
   let lastDataLang = 'en';
   let langApplied = '';
+  // ── onboard: stat panel i18n ── index.html ships English labels + data-tips for
+  // the meters/stat rows; translate them by their value element's id (textContent
+  // + dataset only — no markup). en restores the shipped text.
+  const STAT_ZH = {
+    'us-dtk': ['日额', '日额度 — 5 小时窗口剩余'], 'us-dtkcd': ['日额冷却', '距 5 小时窗口重置还有几分钟'],
+    'us-wtk': ['周额', '周额度 — 7 天窗口剩余'], 'us-wtkcd': ['周额冷却', '距每周窗口重置还有几小时'],
+    'us-ctx': ['上下文', '上下文窗口已用'], gold: ['花费', '本会话花费（美元）'], weapon: ['武器', '当前模型'],
+    timer: ['时长', '会话时长'], ttime: ['节奏', '每回合平均用时'], 'pg-turn': ['回合', '本会话提问次数'],
+    'pg-tokens': ['Token', '↑ 上行（输入/上下文）· ↓ 下行（输出）'], atk: ['攻击', '本回合新增 / 删除行数'],
+    'pg-dmg': ['伤害', '累计改动行数'], 'pg-combo': ['连击', '连续成功的工具操作'], 'pg-kills': ['击杀', '通过的测试'],
+    'pg-summons': ['召唤', 'subagent 派遣次数'], 'pg-streak': ['连胜', '连续活跃天数（括号内为最佳）'],
+  };
+  const statEn = {};
+  function applyStatLang(l) {
+    for (const id of Object.keys(STAT_ZH)) {
+      const val = document.getElementById(id);
+      const row = val && val.closest('.srow, .us-meter');
+      const lbl = row && row.querySelector('.lbl');
+      if (!row || !lbl) continue;
+      if (!statEn[id]) statEn[id] = [lbl.textContent, row.dataset.tip || ''];
+      const [txt, tipText] = l === 'zh' ? STAT_ZH[id] : statEn[id];
+      lbl.textContent = txt; row.dataset.tip = tipText;
+    }
+  }
   function buildGuide(U) {
     const items = U.guide.map(([ic, term, desc]) => `<p>${ic} <b>${escHtml(term)}</b> — ${escHtml(desc)}</p>`).join('');
     return `<b>${escHtml(U.guideTitle)}</b>${items}`
@@ -1511,6 +1535,7 @@
     if (lb) { lb.textContent = U.langLabel; lb.dataset.tip = U.tip.lang; }
     const ov = document.getElementById('overlay');
     if (ov && ov.dataset.k === 'waiting') ov.textContent = U.waiting;
+    applyStatLang(lang); // ── onboard: stat-panel labels/tips were English-only ──
     const box = document.getElementById('guide-box');
     if (box) box.innerHTML = buildGuide(U);
     if (typeof syncCollapse === 'function') syncCollapse(); // collapse tip is language + state dependent

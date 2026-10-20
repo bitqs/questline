@@ -5,6 +5,7 @@ const path = require('node:path');
 const state = require('../core/state');
 const locale = require('../core/locale');
 const wrappedCard = require('../core/wrapped-card');
+const tw = require('../core/text-width');
 
 const SEVEN_DAYS = 7 * 24 * 3600 * 1000;
 
@@ -81,17 +82,15 @@ function card(data, lang) {
 
   /** @param {string} left @param {string} right @returns {string} */
   function row(left, right) {
-    let line = `  ${left}: ${right}`;
-    if (line.length > inner) line = line.slice(0, inner - 1) + '…'; // keep the box square on long values
-    const pad = inner - line.length;
+    // terminal columns, not code points: CJK + emoji are 2 wide (zh box was ragged)
+    const line = tw.truncateWidth(`  ${left}: ${right}`, inner); // keep the box square on long values
+    const pad = inner - tw.displayWidth(line);
     return `║${line}${' '.repeat(Math.max(0, pad))}║`;
   }
 
   /** @param {string} text @returns {string} */
   function centre(text) {
-    const visible = text.replace(/[̀-ͯ]/g, '').length; // rough
-    // emoji width: treat each emoji as 2 chars for centering
-    const pad = Math.max(0, inner - visible);
+    const pad = Math.max(0, inner - tw.displayWidth(text));
     const left = Math.floor(pad / 2);
     const right = pad - left;
     return `║${' '.repeat(left)}${text}${' '.repeat(right)}║`;

@@ -86,7 +86,7 @@ Run `/slime:wrapped` for a recap of your last 7 days — and a **shareable battl
 /reload-plugins
 ```
 
-**The HUD turns itself on.** Slime's session-start hook wires the statusline into your settings automatically, so on your next session the game is just *there* — no setup step. (Already have a statusline, or prefer to do it by hand? Run `/slime:setup`. To opt out of auto-HUD, set `"autoHud": false` in `~/.claude/slime/config.json`.)
+**The HUD turns itself on.** Slime's session-start hook wires the statusline into your settings automatically, so on your next session the game is just *there* — no setup step. (Already have your own statusline? Slime never overwrites it — run `/slime:setup` and pick **combine**: your line stays exactly as it is and the Slime HUD becomes a row below it. To opt out of auto-HUD, set `"autoHud": false` in `~/.claude/slime/config.json`.)
 
 Turn on auto-update so every improvement reaches you: `/plugin` → Marketplaces → slime → Enable auto-update (third-party marketplaces ship with it off).
 
@@ -98,8 +98,8 @@ On your next session the HUD appears at the bottom of your terminal (shown above
 
 ## Troubleshooting
 
-- **`/plugin` not recognized?** Your Claude Code is outdated — update it (`brew upgrade claude-code` or `npm i -g @anthropic-ai/claude-code@latest`) and restart.
-- **HUD not showing?** Run `/reload-plugins` (or restart Claude Code). If you already had a statusline, Slime won't overwrite it — run `/slime:setup` to switch.
+- **`/plugin` not recognized?** Your Claude Code is outdated — update it (`claude update` on any OS, or `brew upgrade claude-code` / `npm i -g @anthropic-ai/claude-code@latest`) and restart.
+- **HUD not showing?** Run `/reload-plugins` (or restart Claude Code). If you already had a statusline, Slime won't overwrite it — run `/slime:setup` → **combine** to show both (or **replace**; **restore** brings yours back).
 - **"Plugin not found" / stale marketplace?** `/plugin marketplace update slime`, then reinstall.
 - **`[HUD]` link dead / arena won't load?** The local arena server starts on first session; run **`/slime:arena`** to (re)launch it.
 - **Opt out of the auto-HUD:** set `"autoHud": false` in `~/.claude/slime/config.json`.
@@ -136,14 +136,18 @@ Slime watches which language you prompt in and answers in kind — English and �
 
 | Command | Effect |
 |---|---|
-| `/slime:setup` | Enable the statusline HUD |
+| `/slime:setup` | Install the statusline HUD — **combine** with your own statusline, replace, skip, or restore |
 | `/slime:achievements` | Your level, title, and badge grid |
 | `/slime:milestones` | Show the Milestone Wall |
 | `/slime:battlelog` | Replay this session's turn reports |
 | `/slime:wrapped` | Your week in battle — shareable card |
 | `/slime:arena` | Open the Pixel Arena in your browser |
+| `/slime:prestige` | New Game+: reset level/XP for a permanent XP multiplier (asks first) |
+| `/slime:update` | Pull the latest Slime version |
 
 ### Top-of-terminal battle pane (tmux)
+
+macOS / Linux (tmux has no native Windows build — on Windows use the browser arena, `/slime:arena`).
 
 ```bash
 tmux split-window -bv -l 6 "node \"$(pwd)/scripts/watch.js\""
@@ -186,7 +190,8 @@ No build step, no `.ts` source — TypeScript is JSDoc-only, checked with `tsc`.
 
 - Claude Code (plugin system)
 - Node.js ≥ 18 (already required by Claude Code itself)
-- No npm dependencies, no network calls, no accounts
+- No npm dependencies, no network calls (the opt-in Haiku namer is the only exception), no accounts
+- Windows 11, macOS and Linux — on Windows, Claude Code runs the statusline through Git Bash (or PowerShell); Slime's entry works in both
 
 ## Uninstall
 
@@ -197,7 +202,7 @@ No build step, no `.ts` source — TypeScript is JSDoc-only, checked with `tsc`.
 Hooks are removed automatically. Two optional leftovers:
 
 - Game data: `rm -rf ~/.claude/slime` (Windows PowerShell: `Remove-Item -Recurse -Force "$HOME\.claude\slime"`)
-- Statusline: if `/slime:setup` wired the HUD, remove (or restore) the `statusLine` entry in `~/.claude/settings.json`
+- Statusline: run `/slime:setup restore` *before* uninstalling to put your original statusline back. Forgot? Nothing breaks — `settings.json` points at a small shim in `~/.claude/slime/bin/` that falls back to your original statusline (or prints nothing) once Slime is gone; plugin updates never break it either.
 
 ## License
 

@@ -19,25 +19,27 @@ function autoHudEnabled() {
   } catch { return true; }
 }
 
-// Install Slime's statusline into the user's settings.json if — and only if — no
-// statusLine is configured yet (never clobber an existing one).
+// Statusline: settings.json points at a stable shim (<SLIME_ROOT>/bin/statusline.js)
+// instead of this version-hashed plugin dir, so updates/uninstalls never leave a
+// broken bar. Installs only when no statusLine exists (never clobbers the user's
+// own — for that we only *hint* at /slime:setup → combine), and migrates legacy
+// cache-path entries written by older versions. See core/statusline-install.js.
+/** @returns {'installed' | 'migrated' | 'hint' | null} */
 function ensureStatusline() {
-  const dir = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
-  const settingsPath = path.join(dir, 'settings.json');
+  return require('../core/statusline-install').ensureForSession(PLUGIN_ROOT);
+}
+
+// The "you already have a statusline → /slime:setup combine" hint, at most 3
+// sessions so it informs without nagging. Counter lives in SLIME_ROOT/onboard.json.
+/** @returns {boolean} */
+function takeHint() {
   const io = require('../core/safe-io');
-  // Parse directly so a corrupt/half-written file is distinguishable from absent:
-  // readJson would mask both as {} and we'd then clobber real settings. Only write
-  // when the file is absent or parses to a real object that has no statusLine.
-  let obj = {};
-  if (fs.existsSync(settingsPath)) {
-    try { obj = JSON.parse(fs.readFileSync(settingsPath, 'utf8')); }
-    catch { return; } // unreadable → never overwrite
-    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return;
-    if (obj.statusLine) return; // respect whatever is already there
-  }
-  // refreshInterval: 2 → the ⏱ session clock ticks live (not only on tool calls)
-  obj.statusLine = { type: 'command', command: `node "${path.join(PLUGIN_ROOT, 'scripts', 'statusline.js')}"`, refreshInterval: 2 };
-  io.safeWrite(settingsPath, JSON.stringify(obj, null, 2));
+  const p = path.join(state.ROOT, 'onboard.json');
+  const o = /** @type {{ statuslineHints?: number }} */ (io.readJson(p, {}) || {});
+  const n = Number(o.statuslineHints) || 0;
+  if (n >= 3) return false;
+  o.statuslineHints = n + 1;
+  return io.safeWrite(p, JSON.stringify(o));
 }
 
 // Launch the local arena server (detached) unless one is already live, so the
@@ -57,8 +59,10 @@ function ensureArena() {
 runHook((p) => {
   if (p && p.session_id) {
     const autoOn = autoHudEnabled();
+    /** @type {'installed' | 'migrated' | 'hint' | null} */
+    let hud = null;
     if (autoOn) {
-      try { ensureStatusline(); } catch {}
+      try { hud = ensureStatusline(); } catch {}
       try { ensureArena(); } catch {}
     }
     // retention: drop session/report files untouched for retainDays (default 30)
@@ -87,14 +91,18 @@ runHook((p) => {
     if (autoOn) {
       try {
         const locale = require('../core/locale');
-        msgs.push(locale.t(process.platform === 'win32' ? 'hud.openHintWin' : 'hud.openHint', locale.current()));
+        // the [HUD] link only exists once Slime's row is in the statusline
+        if (hud !== 'hint') msgs.push(locale.t(process.platform === 'win32' ? 'hud.openHintWin' : 'hud.openHint', locale.current()));
+        if (hud === 'hint' && takeHint()) msgs.push(locale.t('setup.hint', locale.current()));
       } catch {}
     }
     const upd = require('../core/update-check').checkUpdate();
     if (upd) {
       const { sanitize } = require('../core/hud');
+      const loc = require('../core/locale');
+      const l = loc.current();
       const lines = upd.subjects.map((s) => ` · ${sanitize(s, 80)}`).join('\n');
-      msgs.push(`⬆️ Slime update available (${upd.count} commit${upd.count > 1 ? 's' : ''}):\n${lines}\nSay "更新slime" or run /slime:update.`);
+      msgs.push(`${loc.fmt(loc.t('update.available', l), { count: upd.count })}\n${lines}\n${loc.t('update.how', l)}`);
     }
     if (msgs.length) process.stdout.write(JSON.stringify({ systemMessage: msgs.join('\n\n') }));
   }
