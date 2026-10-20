@@ -73,6 +73,25 @@ function target(input = {}) {
   return '';
 }
 
+/**
+ * The file a tool call touches, relative to the session cwd and '/'-separated —
+ * the dungeon room for the /world map. Only files inside cwd count; anything
+ * else (or any oddity) → undefined. Fail-soft: never throws.
+ * @param {HookPayload | null | undefined} payload @returns {string | undefined}
+ */
+function relFile(payload) {
+  try {
+    if (!payload || !isObj(payload.tool_input)) return undefined;
+    const raw = payload.tool_input.file_path || payload.tool_input.notebook_path;
+    const cwd = payload.cwd;
+    if (typeof raw !== 'string' || !raw || typeof cwd !== 'string' || !cwd) return undefined;
+    const rel = path.relative(cwd, path.resolve(cwd, raw));
+    if (!rel || rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel)) return undefined;
+    const { sanitize } = require('./hud');
+    return sanitize(rel.split(path.sep).join('/'), 200);
+  } catch { return undefined; }
+}
+
 /** @param {string} s @returns {string} */
 function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 
@@ -110,7 +129,11 @@ function cast(payload, count, lang) {
     const verb = pool[hash(tool + count) % pool.length];
     text = `${ICONS[cat]} ${cap(verb)} with [${tool}]${tgt ? ` → ${tgt}` : ''}…`;
   }
-  return { t: Date.now(), kind: 'cast', tool, text };
+  /** @type {SlimeEvent} */
+  const ev = { t: Date.now(), kind: 'cast', tool, text };
+  const file = relFile(payload);
+  if (file) ev.file = file;
+  return ev;
 }
 
 const TEST_CMD = /\b(test|spec|pytest|jest|vitest|tape|--test)\b/;
@@ -150,6 +173,8 @@ function resolve(payload, snap = {}, lang) {
   let combo = snap.combo || 0;
   /** @type {SlimeEvent} */
   const ev = { t: Date.now(), kind: 'resolve', tool };
+  const file = relFile(payload);
+  if (file) ev.file = file;
 
   if (isError) {
     ev.hit = true;
@@ -183,4 +208,4 @@ function resolve(payload, snap = {}, lang) {
   return ev;
 }
 
-module.exports = { cast, resolve, category, target, hash, VERBS, ICONS };
+module.exports = { cast, resolve, category, target, hash, relFile, VERBS, ICONS };
