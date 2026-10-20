@@ -123,6 +123,8 @@ test('hooks end-to-end: SubagentStart → tagged cast/resolve → summon_back la
   run('hook-subagentstart.js', { ...base, hook_event_name: 'SubagentStart', agent_id: 'x1', agent_type: 'general-purpose' });
   run('hook-pretool.js', { ...base, agent_id: 'x1', agent_type: 'general-purpose', tool_name: 'Edit', tool_input: { file_path: '/a/b/hud.js', old_string: 'a', new_string: 'b' } });
   run('hook-posttool.js', { ...base, agent_id: 'x1', agent_type: 'general-purpose', tool_name: 'Edit', tool_input: { file_path: '/a/b/hud.js', old_string: 'a', new_string: 'b' }, tool_response: {} });
+  run('hook-posttoolfailure.js', { ...base, hook_event_name: 'PostToolUseFailure', agent_id: 'x1', agent_type: 'general-purpose', tool_name: 'Bash', tool_input: { command: 'npm test' }, error: 'Exit code 1' });
+  run('hook-posttoolfailure.js', { ...base, hook_event_name: 'PostToolUseFailure', tool_name: 'Bash', tool_input: { command: 'npm test' }, error: 'main thread' });
   run('hook-subagentstop.js', { ...base, agent_id: 'x1', agent_type: 'general-purpose', last_assistant_message: 'done' });
   const raw = fs.readFileSync(path.join(TMP, 'sessions', 'e2e.jsonl'), 'utf8');
   assert.ok(!raw.includes('SECRET PROMPT'));
@@ -133,5 +135,7 @@ test('hooks end-to-end: SubagentStart → tagged cast/resolve → summon_back la
   assert.equal(r.members[0].name, 'ux');
   assert.equal(r.members[0].status, 'camp');
   assert.equal(r.members[0].tally.edit, 1);
+  assert.equal(r.members[0].misses, 1); // only the subagent's failure counts
+  assert.equal(evs.filter((e) => e.kind === 'raid_miss').length, 1);
   assert.equal(r.boss.dead, true);
 });

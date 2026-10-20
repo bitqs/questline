@@ -32,7 +32,7 @@
       camp: (nm) => `🏕️ ${nm} 交差归营 · 带回战利品`, fall: (nm) => `💀 ${nm} 倒下了`, join: (nm) => `⚔️ ${nm} 加入团战`,
       banner: ['', '', '⚠️ 第二阶段 · 猛攻', '🔥 第三阶段 · 狂暴'], kill: '🏆 团队击杀！', wipe: '💀 团灭…',
       camped: '🏕️ 已归营', fallen: '💀 倒下', bossDefault: '本次任务 · 团本 Boss', open: '⚔️ 团战视图',
-      camp0: '营地', miniHead: (n, hp) => `⚔️ 团战 ${n} 人 · Boss ${hp}%`, go: (n) => `⚔️ ${n} 人团 · 开打！`,
+      camp0: '营地', miniHead: (n, hp) => `⚔️ 团战 ${n} 人 · Boss ${hp}%`, go: (n) => `⚔️ ${n} 人团 · 开打！`, testOk: '✅ 测试通过', committed: '📦 已提交',
     },
     en: {
       badge: '⚔️ RAID MODE', sub: (n) => `${n} Claude agents fighting in parallel`, waiting: 'Waiting for Claude to summon agents…',
@@ -42,7 +42,7 @@
       camp: (nm) => `🏕️ ${nm} reported back with loot`, fall: (nm) => `💀 ${nm} has fallen`, join: (nm) => `⚔️ ${nm} joins the raid`,
       banner: ['', '', '⚠️ PHASE 2 · ASSAULT', '🔥 PHASE 3 · ENRAGE'], kill: '🏆 RAID KILL!', wipe: '💀 WIPE…',
       camped: '🏕️ at camp', fallen: '💀 fallen', bossDefault: 'Session goal · Raid boss', open: '⚔️ Raid view',
-      camp0: 'Camp', miniHead: (n, hp) => `⚔️ Raid ×${n} · Boss ${hp}%`, go: (n) => `⚔️ ${n}-agent raid · GO!`,
+      camp0: 'Camp', miniHead: (n, hp) => `⚔️ Raid ×${n} · Boss ${hp}%`, go: (n) => `⚔️ ${n}-agent raid · GO!`, testOk: '✅ tests pass', committed: '📦 committed',
     },
   }[LANG];
 
@@ -61,6 +61,7 @@
   let toast = { text: '', until: 0 }, banner = { text: '', until: 0 };
   let replay = null, clockLabel = '';
   let dirtyRows = true;
+  let mvp = null;
 
   // ── DOM ─────────────────────────────────────────────────────────────────────
   const css = document.createElement('style');
@@ -104,6 +105,7 @@
   .raid-row.s-camp .ra{color:#9dffc6}
   .raid-row.s-fallen{filter:grayscale(1);opacity:.6}
   .raid-row.pulse{border-color:#fff}
+  .raid-row.mvp{border-top-color:#ffd166;border-right-color:#ffd166;border-bottom-color:#ffd166;box-shadow:0 0 18px rgba(255,209,102,.45)}
   .r-frame.dense .raid-row .rn{font-size:26px;line-height:28px}.r-frame.dense .raid-row .ra{font-size:24px;line-height:24px}.r-frame.dense .raid-row .ri{font-size:30px}
   #raid-mini{position:fixed;right:12px;bottom:12px;z-index:55;width:340px;display:none;background:rgba(7,4,18,.92);border:2px solid #f0b541;border-radius:12px;padding:8px;font-family:inherit;color:#fff}
   #raid-mini.on{display:block}
@@ -200,7 +202,14 @@
       switch (f.type) {
         case 'join': relayout(); if (raid.members.length <= 6) say(T.join(label(m)), 1600); break;
         case 'act': { const v = vis(m); v.emoji = (C.ACTS[f.act] || C.ACTS.other).icon; v.emojiT = clock; break; }
-        case 'hit': fire(m, f.dmg || 0); break;
+        case 'hit':
+          fire(m, f.dmg || 0);
+          if ((f.act === 'test' || f.act === 'commit') && floaters.length < 14 && clock - (vis(m).msT || -1e9) > 1500) {
+            const v = vis(m);
+            v.msT = clock;
+            floaters.push({ x: v.x, y: v.y - 140, text: f.act === 'test' ? T.testOk : T.committed, color: '#9dffc6', size: 30, t0: clock, dur: 1400 });
+          }
+          break;
         case 'miss': floaters.length < 14 && floaters.push({ x: vis(m).x, y: vis(m).y - 100, text: 'MISS', color: '#c9c9d6', size: 32, t0: clock, dur: 900 }); break;
         case 'camp': vis(m).campK = -1; relayout(); say(T.camp(label(m))); vis(m).pulseT = clock; break;
         case 'fall': say(T.fall(label(m))); vis(m).pulseT = clock; break;
@@ -215,6 +224,8 @@
   function feed(ev) {
     if (!ev || typeof ev !== 'object') return;
     if (ev.kind === 'raid_reset') { window.SlimeRaid.reset(); return; }
+    // a brand-new agent after the boss fell = the next raid (multi-turn sessions)
+    if (raid.boss.dead && typeof ev.agent === 'string' && !raid.byId[ev.agent.replace(/^agent-/, '')] && !replay) window.SlimeRaid.reset();
     const fx = C.reduce(raid, ev);
     if (fx.length) apply(fx);
     if (raid.members.length && !FULL) mini.classList.add('on');
@@ -345,7 +356,7 @@
     ctx.restore();
     // name tag + action bubble (fighting members only — campers are listed in the raid frame)
     if (m.status === 'fight') {
-      outlinedText(C.clean(label(m), 9), v.x, v.y - r * 2.45, 26, '#fff');
+      outlinedText((m === mvp ? '👑 ' : '') + C.clean(label(m), 9), v.x, v.y - r * 2.45, 26, m === mvp ? '#ffd166' : '#fff');
       if (clock - v.emojiT < 700) outlinedText(v.emoji, v.x + r * 1.15, v.y - r * 1.6, 30, '#fff');
     }
   }
@@ -411,10 +422,10 @@
       r = store[m.id] = { e, i: el('span', 'ri', e), m: null, n: null, a: null, d: null };
       const main = el('span', 'rm', e); r.n = el('b', 'rn', main); r.a = el('span', 'ra', main); r.d = el('b', 'rd', e);
     }
-    r.e.className = `raid-row s-${m.status}${clock - vis(m).pulseT < 900 ? ' pulse' : ''}`;
+    r.e.className = `raid-row s-${m.status}${clock - vis(m).pulseT < 900 ? ' pulse' : ''}${m === mvp ? ' mvp' : ''}`;
     r.e.style.borderLeftColor = mcol(m); r.d.style.color = mcol(m);
     r.i.textContent = C.CLASSES[m.cls].icon;
-    r.n.textContent = label(m);
+    r.n.textContent = (m === mvp ? '👑 ' : '') + label(m);
     r.a.textContent = actLine(m);
     r.d.textContent = fmt(m.dmg);
     return r;
@@ -458,6 +469,8 @@
         endCard.classList.add('show');
       }
     }
+    mvp = null;
+    for (const m of raid.members) if (m.dmg > 0 && (!mvp || m.dmg > mvp.dmg)) mvp = m;
     for (const m of raid.members) {
       const v = vis(m);
       const e = 1 - Math.pow(0.004, dt / 1000);

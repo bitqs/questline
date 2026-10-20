@@ -113,6 +113,16 @@ function joinEvent(p, snap) {
   } catch { return null; }
 }
 
+/** PostToolUseFailure: a subagent's tool call failed — the member's attack misses.
+ *  @param {HookPayload} p @returns {SlimeEvent | null} */
+function missEvent(p) {
+  try {
+    const tag = raid.agentTag(p);
+    if (!tag) return null;
+    return /** @type {SlimeEvent} */ (/** @type {any} */ ({ t: Date.now(), kind: 'raid_miss', ...tag, act: raid.actKey(p.tool_name, p.tool_input) }));
+  } catch { return null; }
+}
+
 /** SubagentStop: identity + outcome fields for the summon_back event. @param {HookPayload} p @returns {Record<string, unknown>} */
 function stopFields(p) {
   try {
@@ -122,4 +132,4 @@ function stopFields(p) {
   } catch { return {}; }
 }
 
-module.exports = { readMetaName, nameFor, decorateCast, decorateResolve, spawnEvent, joinEvent, stopFields };
+module.exports = { readMetaName, nameFor, decorateCast, decorateResolve, spawnEvent, joinEvent, missEvent, stopFields };

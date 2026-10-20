@@ -100,6 +100,7 @@
       const words = seg.trim().split(/\s+/).filter((w) => w && !/^[A-Z_][A-Z0-9_]*=/.test(w));
       if (!words.length || /^(cd|export|set|pushd)$/i.test(words[0])) continue;
       if (/^["']?\$/.test(words[0])) return ''; // a shell variable says nothing (and may be a path)
+      if (/^(for|while|if|then|do|echo|printf|true|false|sleep|test|\[|time|env)$/i.test(words[0])) return ''; // shell plumbing
       return baseName(words[0].replace(/^["']|["']$/g, '')).replace(/\.exe$/i, '');
     }
     return '';
@@ -290,10 +291,10 @@
     }
     const id = typeof ev.agent === 'string' ? ev.agent.replace(/^agent-/, '') : '';
     if (!id || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) return fx;
-    if (kind !== 'raid_join' && kind !== 'cast' && kind !== 'resolve' && kind !== 'summon_back') return fx;
+    if (kind !== 'raid_join' && kind !== 'cast' && kind !== 'resolve' && kind !== 'raid_miss' && kind !== 'summon_back') return fx;
     const m = ensureMember(raid, ev, id, fx);
     if (typeof ev.t === 'number') m.lastAt = ev.t;
-    if ((kind === 'cast' || kind === 'resolve') && m.status !== 'fight') {
+    if ((kind === 'cast' || kind === 'resolve' || kind === 'raid_miss') && m.status !== 'fight') {
       m.status = 'fight'; // resumed (e.g. a follow-up message woke it)
       raid.boss.dead = false; raid.wiped = false;
       fx.push({ type: 'rejoin', m });
@@ -302,9 +303,9 @@
       m.act = typeof ev.act === 'string' && ACTS[ev.act] ? ev.act : actKey(ev.tool);
       m.tgt = clean(ev.tgt, 22);
       fx.push({ type: 'act', m, act: m.act });
-    } else if (kind === 'resolve') {
+    } else if (kind === 'resolve' || kind === 'raid_miss') {
       const act = typeof ev.act === 'string' && ACTS[ev.act] ? ev.act : m.act;
-      const ok = ev.ok !== undefined ? Boolean(ev.ok) : !ev.hit;
+      const ok = kind === 'raid_miss' ? false : ev.ok !== undefined ? Boolean(ev.ok) : !ev.hit;
       if (ok) {
         const dmg = ACTS[act] ? ACTS[act].dmg : 3;
         m.dmg += dmg; m.hits++; raid.dmg += dmg; raid.hits++;
