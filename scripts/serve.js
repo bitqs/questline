@@ -181,6 +181,9 @@ function handleOracle(res) {
     }
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ now: Math.round(Date.now() / 1000), lang: locale.current(), five: fc.five, week: fc.week, i18n }));
+  } catch { res.writeHead(500); res.end('{}'); }
+}
+
 // ── world map (/world): project dungeon + campaign overworld ──────────────────
 /** @param {ServerResponse} res */
 function handleWorldPage(res) {
