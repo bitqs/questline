@@ -63,19 +63,23 @@ function render(snap, stdinJson, tips, now, usageCache, lang, live, level, quest
   const l = lang || locale.current();
   /** @param {string} key @param {Record<string, unknown>} [vars] @returns {string} */
   const T = (key, vars) => locale.fmt(locale.t(key, l), vars);
+  // profile.json is untrusted state replayed on every keystroke: numbers only
+  /** @param {unknown} v @returns {number} */
+  const num = (v) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n > 0 ? n : 0; };
+  prestige = num(prestige); level = num(level); streak = num(streak); eggs = num(eggs);
   const pr = prestige ? ` ⟳${prestige}` : '';
   const lv = level ? ` ✦Lv${level}` : '';
   const q = quest ? ` 🎯${sanitize(quest, 12)}` : '';
   // daily streak badge (only once it's a real streak, so a single day isn't noise)
   const st = (streak && streak >= 2) ? ` 🔥${streak}d` : '';
   const eg = eggs ? ` 🥚${eggs}` : '';
-  const hpVal = usage.hp(usageCache);
-  const wtkVal = usage.week(usageCache);
+  const hpVal = usage.hp(usageCache, now);
+  const wtkVal = usage.week(usageCache, now);
   // DTK (daily, 5h window) + WTK (weekly, 7-day window) meters, labelled.
   const meters = [hpVal != null ? `⚡ DTK${hpVal}%` : '', wtkVal != null ? `🏕 WTK${wtkVal}%` : ''].filter(Boolean).join('  ');
   const mSuffix = meters ? ' ' + meters : '';
   if (hpVal === 0) {
-    const t = usage.restTime(usageCache);
+    const t = usage.restTime(usageCache, now);
     return t ? T('hud.restAt', { time: t }) : T('hud.restSoon');
   }
   if (!snap) return T('hud.idle');

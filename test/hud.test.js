@@ -89,7 +89,7 @@ test('zero HP renders rest banner with reset time', () => {
   const line = hud.render(
     { inTurn: false, lastText: 'x', updated: now },
     {}, TIPS, now,
-    { fiveHour: { used: 100, resetsAt: 1780810000 } }
+    { fiveHour: { used: 100, resetsAt: Math.floor(now / 1000) + 3600 } }
   );
   assert.match(line, /Token restores at/);
 });

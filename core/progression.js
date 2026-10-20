@@ -26,9 +26,13 @@ function xpToReach(level) {
  * @returns {{ level: number, titleKey: string, nextAt: number, intoLevel: number, span: number }}
  */
 function levelFor(xp) {
-  const x = Math.max(0, Math.floor(Number(xp) || 0));
-  let level = 1;
+  // clamp + closed form: the old `level++` walk was O(√xp) and never ended for
+  // a corrupt/hand-edited xp like 1e300, hanging every hook to its timeout
+  const x = Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, Math.floor(Number(xp) || 0)));
+  // invert 50·n·(n−1) ≤ x, then nudge for float error
+  let level = Math.max(1, Math.floor((1 + Math.sqrt(1 + 0.08 * x)) / 2));
   while (xpToReach(level + 1) <= x) level++;
+  while (level > 1 && xpToReach(level) > x) level--;
   let titleKey = TITLE_BANDS[0].key;
   for (const b of TITLE_BANDS) if (level >= b.min) titleKey = b.key;
   const base = xpToReach(level);
@@ -276,6 +280,7 @@ function prestige(profile) {
   if (!canPrestige(profile)) return { ok: false, reason: 'level', minLevel: PRESTIGE_MIN_LEVEL };
   profile.prestige = (profile.prestige || 0) + 1;
   profile.xp = 0;
+  profile.level = 1; // the HUD reads the stored level — don't show Lv12 after "reset to 1"
   return { ok: true, prestige: profile.prestige, mult: prestigeMult(profile) };
 }
 

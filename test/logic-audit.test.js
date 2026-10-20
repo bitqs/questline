@@ -205,5 +205,7 @@ test('HUD coerces level/prestige from profile.json before printing', () => {
   const hud = require('../core/hud');
   const snap = { inTurn: false, lastText: 'ok', updated: Date.now() };
   const line = hud.render(snap, {}, [], Date.now(), null, 'en', null, '\u001b]0;pwn\u0007', undefined, 0, '\u001b[31m', 0);
-  assert.ok(!/\u001b|\u0007/.test(line), 'no raw escape sequences in the statusline');
+  // Slime's own OSC 8 [HUD] hyperlink is the only escape sequence allowed
+  const rest = line.replace(/\u001b\]8;;[^\u0007]*\u0007/g, '');
+  assert.ok(!/\u001b|\u0007/.test(rest), 'no injected escape sequences in the statusline: ' + JSON.stringify(rest));
 });
