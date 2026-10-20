@@ -119,6 +119,7 @@ function minionLabel(cwd, idx, lang) {
  *  @returns {{ total: number, level: number, leveledUp: boolean, titleKey: string, newBadges: string[], newQuests: string[], xpGained: number, chest: { tier: string, rewardXp: number, rewardNameKey: string | null, eggPerk: string | null } }} */
 function recordDefeat(cwd, b, stats = {}) {
   const prof = state.readProfile();
+  /** @type {import('./types').Milestone & { at: number }} */
   const m = {
     boss: b.name, date: new Date().toISOString().slice(0, 10),
     turns: b.turns || 0, project: cwd,
@@ -127,6 +128,12 @@ function recordDefeat(cwd, b, stats = {}) {
     kills: stats.kills || 0,
     maxCombo: stats.maxCombo || 0,
   };
+  // bestiary: species kill count + fastest kill (display-only collection)
+  try {
+    const best = require('./bestiary');
+    m.archetype = best.archetypeOf(b);
+    best.recordKill(m.archetype, m.at - (b.created || m.at), m.at);
+  } catch {}
   prof.milestones.push(m);
   const prog = require('./progression');
   const eggs = require('./eggs');

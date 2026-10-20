@@ -37,6 +37,9 @@ runHook((/** @type {HookPayload} */ p) => {
         chest.ensureTier(b, prof.chestCount || 0, eggs.lootBonus(prof));
       } catch {}
     }
+    // bestiary: species fixed at spawn from the goal text (keyword classifier, display-only)
+    let arch = '';
+    try { arch = require('../core/bestiary').tagBoss(b, p.prompt || ''); } catch {}
     boss.save(p.cwd || '', b);
     try {
       const cfgPath = require('node:path').join(state.ROOT, 'config.json');
@@ -51,7 +54,8 @@ runHook((/** @type {HookPayload} */ p) => {
     snap.boss = { name: b.name, hp: b.hp };
     snap.est = est; // survives arena refreshes — encounter SSE events do not
     snap.cwd = p.cwd || ''; // picker label; snapshots are per-session so this is stable
-    state.appendEvent(id, { t: Date.now(), kind: 'encounter', bossName: b.name, text: locale.fmt(locale.t('encounter', lang), { turn: snap.turn, name: b.name, hp: b.hp }), est });
+    if (arch) snap.archetype = arch;
+    state.appendEvent(id, { t: Date.now(), kind: 'encounter', bossName: b.name, text: locale.fmt(locale.t('encounter', lang), { turn: snap.turn, name: b.name, hp: b.hp }), est, ...(arch ? { archetype: arch } : {}) });
     snap.lastText = locale.fmt(locale.t('encounter.appears', lang), { name: b.name });
     snap.updated = Date.now();
     state.writeSnapshot(id, snap);
