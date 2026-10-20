@@ -17,6 +17,35 @@ function refuse(p) {
   return isSymlink(p) || isSymlink(path.dirname(p));
 }
 
+/** Per-process IO counters (read by bench/probe.js; harmless otherwise). */
+const stats = { renameRetries: 0, writeDropped: 0 };
+
+// Windows refuses MoveFileEx while another process is replacing or holding the
+// target (concurrent renames, AV scanners) with EPERM/EACCES/EBUSY — transient.
+// Unretried, each one silently dropped a whole state write (measured with
+// bench/race.js: 105 failed renames in 384 hook runs at 16 parallel hooks).
+// Retry briefly; bounded at ~30 ms so a hook can never hang on it.
+const RENAME_RETRY = new Set(['EPERM', 'EACCES', 'EBUSY']);
+const BACKOFF_MS = [1, 2, 4, 8, 15];
+/** @param {number} ms */
+function pause(ms) {
+  if (ms >= 8) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); return; }
+  const end = performance.now() + ms; // Windows sleeps are ~15.6 ms coarse: spin short waits
+  while (performance.now() < end) { /* busy-wait */ }
+}
+/** @param {string} from @param {string} to */
+function renameRetrying(from, to) {
+  for (let i = 0; ; i++) {
+    try { fs.renameSync(from, to); return; }
+    catch (e) {
+      const code = /** @type {NodeJS.ErrnoException} */ (e).code || '';
+      if (i >= BACKOFF_MS.length || !RENAME_RETRY.has(code)) throw e;
+      stats.renameRetries++;
+      pause(BACKOFF_MS[i]);
+    }
+  }
+}
+
 // Atomic replace: temp + rename. Mode 0600. Returns false on any refusal/error.
 /** @param {string} p @param {string} content @returns {boolean} */
 function safeWrite(p, content) {
@@ -24,8 +53,8 @@ function safeWrite(p, content) {
     if (refuse(p)) return false;
     const tmp = `${p}.tmp.${process.pid}`;
     fs.writeFileSync(tmp, content, { mode: 0o600 });
-    try { fs.renameSync(tmp, p); }
-    catch (e) { try { fs.unlinkSync(tmp); } catch {} throw e; }
+    try { renameRetrying(tmp, p); }
+    catch (e) { stats.writeDropped++; try { fs.unlinkSync(tmp); } catch {} throw e; }
     return true;
   } catch { return false; }
 }
@@ -61,4 +90,4 @@ function safeMkdir(p) {
   } catch { return false; }
 }
 
-module.exports = { safeWrite, safeAppend, readJson, safeMkdir };
+module.exports = { safeWrite, safeAppend, readJson, safeMkdir, stats };
