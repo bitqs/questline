@@ -173,7 +173,7 @@ function handle404(res) {
 
 // Exact-match whitelist: no fs paths are derived from user input, so
 // traversal is structurally impossible.
-const STATIC_WHITELIST = new Set(['/arena.js', '/sequencer.js', '/moves.js', '/minions.js', '/audio.js', '/vendor/pixi.min.js']);
+const STATIC_WHITELIST = new Set(['/arena.js', '/sequencer.js', '/moves.js', '/minions.js', '/audio.js', '/vendor/pixi.min.js', '/ux.js', '/ux.css']);
 
 // Vendored audio (optional, dropped in later — e.g. ElevenLabs-generated SFX/BGM).
 // The regex is the whole guard: a flat filename, fixed extensions, no slashes or
@@ -201,12 +201,31 @@ function handleAudio(url, res) {
 function handleStatic(url, res) {
   try {
     const body = fs.readFileSync(path.join(PUBLIC_DIR, url));
-    res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8' });
+    res.writeHead(200, { 'Content-Type': url.endsWith('.css') ? 'text/css; charset=utf-8' : 'application/javascript; charset=utf-8' });
     res.end(body);
   } catch {
     res.writeHead(404);
     res.end('Not found');
   }
+}
+
+/**
+ * Plain-language arena chrome strings (`arena.ux.*` locale keys) for BOTH
+ * languages in one response, so the viewer can switch language live.
+ * @param {ServerResponse} res
+ */
+function handleUiStrings(res) {
+  try {
+    /** @type {Record<string, Record<string, string>>} */
+    const out = {};
+    for (const lang of ['en', 'zh']) {
+      const cat = locale.catalog(lang);
+      out[lang] = {};
+      for (const k of Object.keys(cat)) if (k.startsWith('arena.ux.')) out[lang][k.slice(9)] = String(cat[k]);
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(out));
+  } catch { res.writeHead(500); res.end('{}'); }
 }
 
 /**
@@ -237,6 +256,8 @@ function createServer() {
       handleIndex(res);
     } else if (req.method === 'GET' && url === '/state') {
       handleState(req, res);
+    } else if (req.method === 'GET' && url === '/ui-strings') {
+      handleUiStrings(res);
     } else if (req.method === 'GET' && url === '/sessions') {
       handleSessions(res);
     } else if (req.method === 'GET' && url === '/events') {
