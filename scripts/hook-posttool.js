@@ -118,9 +118,12 @@ runHook((/** @type {HookPayload} */ p) => {
       const cwd = p.cwd;
       // only a live fight reacts to todos: after an auto-down the boss file is
       // gone, and spawning a fresh boss here and breaking it handed out a
-      // phantom second kill (full XP + chest) at Stop
+      // phantom second kill (full XP + chest) at Stop. A boss file that only
+      // exists because a test run stored its anti-farm signature isn't a
+      // fight either — engaged = priced by a prompt or hit by real damage.
       const hasBoss = require('node:fs').existsSync(boss.bossPath(cwd));
-      const b = hasBoss ? boss.loadOrCreate(cwd, '') : null;
+      const loaded = hasBoss ? boss.loadOrCreate(cwd, '') : null;
+      const b = loaded && ((loaded.estLines || 0) > 0 || (loaded.fightDmg || 0) > 0) ? loaded : null;
       const allDone = todos.length > 0 && todos.every((t) => t.status === 'completed');
       if (!b) {
         // no fight in progress — rail only

@@ -76,6 +76,23 @@ test('all-done todos after an auto-down do not spawn and kill a phantom boss', (
   assert.equal(state.readProfile().milestones.filter((m) => m.boss === b.name || m.project === cwd).length, 1);
 });
 
+test('a boss spawned only by a test run after an auto-down is not killed by all-done todos', () => {
+  const state = require('../core/state');
+  const boss = require('../core/boss');
+  const sid = 'phantom2', cwd = '/p/phantom2';
+  run('hook-prompt.js', { session_id: sid, cwd, prompt: 'refactor parser' });
+  const b = boss.loadOrCreate(cwd, '');
+  b.estLines = 40; b.dmgTaken = 39; b.hp = 3; boss.save(cwd, b);
+  run('hook-posttool.js', { session_id: sid, cwd, tool_name: 'Edit',
+    tool_input: { file_path: 'a.js', new_string: 'a\nb\nc\nd\ne\nf\ng\nh\ni\nj' } });
+  run('hook-posttool.js', { session_id: sid, cwd, tool_name: 'Bash', tool_input: { command: 'npm test' } });
+  run('hook-posttool.js', { session_id: sid, cwd, tool_name: 'TaskUpdate', tool_input: { taskId: '1', status: 'completed' },
+    tool_response: { success: true, taskId: '1', updatedFields: ['status'] } });
+  run('hook-stop.js', { session_id: sid, cwd });
+  assert.equal(count(sid, 'boss_down'), 1, 'one fight, one kill');
+  assert.equal(state.readProfile().milestones.filter((m) => m.project === cwd).length, 1);
+});
+
 // ── 🟡 test kills never reached the fight totals ───────────────────────────
 test('a test kill in an earlier turn still pays out when the boss dies later', () => {
   const state = require('../core/state');
