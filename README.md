@@ -144,6 +144,32 @@ Slime watches which language you prompt in and answers in kind — English and �
 | `/slime:arena` | Open the Pixel Arena in your browser |
 | `/slime:prestige` | New Game+: reset level/XP for a permanent XP multiplier (asks first) |
 | `/slime:update` | Pull the latest Slime version |
+| `/slime:stream` | Livestream mode: big-type landscape / portrait / transparent OBS overlay, privacy on by default; prints the three URLs |
+| `/slime:replay` | Render a fight as a 9:16 vertical highlight video (MP4 + cover) |
+| `/slime:gear` | Your plugins, skills and MCP servers as gear: character sheet, class, stats |
+| `/slime:oracle` | Token Oracle: this week's usage bill + when you'll hit the cap |
+| `/slime:bestiary` | Bestiary: 8 boss species, chosen by the kind of task you're on |
+
+### Livestream mode
+
+`/slime:stream` starts the arena and prints the URLs. Built for phone viewers: big type, a one-line plain-language caption, privacy on by default (hides paths, file names, prompt text and cost).
+
+- Full game scene (window capture): `http://127.0.0.1:4117/?stream=1`
+- Portrait: `http://127.0.0.1:4117/?stream=1&layout=portrait`
+- Transparent OBS browser-source overlay: `http://127.0.0.1:4117/?stream=1&overlay=1`
+- Options: `&privacy=0` real names, `&lang=en`, `&legend=0`, `&calm=1`
+
+### Battle pane inside Claude Code
+
+With `slime-panel` installed, the battle docks right beside the Claude Code chat — no browser tab:
+
+```
+/plugin install slime-panel@slime
+```
+
+### More pages
+
+`/world` project dungeon map · `/gallery` this week's boss gallery (optional local-GPU AI portraits, off by default) · in the arena press `o` for the Token Oracle, `g` for gear, `b` for the bestiary.
 
 ### Top-of-terminal battle pane (tmux)
 

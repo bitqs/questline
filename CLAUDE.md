@@ -57,4 +57,4 @@ consumers                                              READERS, never write game
 
 - Specs in `docs/superpowers/specs/`, plans in `docs/superpowers/plans/` (dated, superpowers workflow). Read the arena-fx spec before touching arena/hook event shapes.
 - A local `.git/hooks/post-commit` (dev machine only, not in repo) refreshes the installed plugin after every commit; restart the Claude Code session to load changed hooks.
-- TypeScript is dev-only: JSDoc annotations checked by `tsc --noEmit --checkJs` (strict). Do not introduce `.ts` source or a build step. `public/arena.js` is currently excluded from checking (browser globals + vendored PIXI).
+- TypeScript is dev-only: JSDoc annotations checked by `tsc --noEmit --checkJs` (strict). Do not introduce `.ts` source or a build step. The one exception is `mod/` (the separate `slime-panel` plugin): Claude Code's mod runtime strips the types itself, so it still has no build step. `public/arena.js` is currently excluded from checking (browser globals + vendored PIXI).

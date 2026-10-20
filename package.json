@@ -1,6 +1,6 @@
 {
   "name": "slime",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "Your work goals are the bosses. A zero-impact RPG layer over Claude Code.",
   "license": "MIT",

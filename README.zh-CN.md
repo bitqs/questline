@@ -144,6 +144,32 @@ Slime 会观察你用哪种语言 prompt,并用同种语言回应 —— 目前�
 | `/slime:arena` | 在浏览器里打开像素竞技场 |
 | `/slime:prestige` | 转生(New Game+):等级/经验清零,换永久经验加成(会先确认) |
 | `/slime:update` | 更新到最新版 Slime |
+| `/slime:stream` | 直播模式：大字横屏 / 竖屏 / OBS 透明叠加层，隐私默认开，打印三个直播地址 |
+| `/slime:replay` | 把一场战斗渲染成 9:16 竖屏战报视频（MP4 + 封面） |
+| `/slime:gear` | 你的插件、技能、MCP 就是装备：角色卡 + 职业 + 五维 |
+| `/slime:oracle` | Token 预言家：本周用量账单 + 额度见底时间预测 |
+| `/slime:bestiary` | Boss 图鉴：8 种 Boss，按你手上的任务类型出现 |
+
+### 直播模式
+
+`/slime:stream` 启动竞技场并打印地址。为手机观众设计：大字、一句话中文实况、隐私默认开（隐藏路径、文件名、提示词、花费）。
+
+- 整屏游戏画面（窗口采集）：`http://127.0.0.1:4117/?stream=1`
+- 竖屏：`http://127.0.0.1:4117/?stream=1&layout=portrait`
+- OBS 浏览器源透明叠加层：`http://127.0.0.1:4117/?stream=1&overlay=1`
+- 选项：`&privacy=0` 显示真名、`&lang=en`、`&legend=0`、`&calm=1`
+
+### Claude Code 内嵌面板
+
+装上 `slime-panel` 后，战斗面板直接停靠在 Claude Code 聊天旁边，不用开浏览器：
+
+```
+/plugin install slime-panel@slime
+```
+
+### 更多页面
+
+`/world` 项目地下城地图 · `/gallery` 本周 Boss 图鉴（可选本地显卡 AI 肖像，默认关闭）· 竞技场里按 `o` 打开 Token 预言、按 `g` 打开装备、按 `b` 打开图鉴。
 
 ### 终端顶部战斗窗格(tmux)
 
