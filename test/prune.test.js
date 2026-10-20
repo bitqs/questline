@@ -77,3 +77,15 @@ test('readTurnEvents equals readEvents sliced after the last turn_end', () => {
   fs.writeFileSync(state.eventsPath('ended'), '{"t":1,"kind":"cast"}\n{"t":2,"kind":"turn_end","text":"x"}\n');
   assert.deepEqual(state.readTurnEvents('ended'), []);
 });
+
+test('default (no retainDays) keeps every session file', () => {
+  const tmp2 = fs.mkdtempSync(path.join(os.tmpdir(), 'slime-prune-default-'));
+  fs.mkdirSync(path.join(tmp2, 'sessions'), { recursive: true });
+  const f = path.join(tmp2, 'sessions', 'old.jsonl');
+  fs.writeFileSync(f, '{}');
+  const old = (Date.now() - 400 * 86400000) / 1000;
+  fs.utimesSync(f, old, old);
+  assert.equal(pruneOld(tmp2).deleted, 0);
+  assert.ok(fs.existsSync(f));
+  fs.rmSync(tmp2, { recursive: true, force: true });
+});

@@ -4,7 +4,7 @@
 // (bench/race.js growth: 2000 old sessions = 140 MB on disk; serve.js rescans
 // the sessions dir every second per arena tab).
 // Runs once per SessionStart: deletes session/report files untouched for
-// `retainDays` (config.json; default 30, 0 = keep forever) plus temp files
+// `retainDays` (config.json; default 0 = keep forever — opt in to prune) plus temp files
 // orphaned by crashed writers. Profile, milestones and boss files are never
 // touched; /wrapped only reads the last 7 days. Bounded (count + time budget),
 // never follows symlinks, fail-soft.
@@ -22,8 +22,8 @@ const ORPHAN_TMP = /\.tmp\.\d+$/;
  */
 function pruneOld(root, opts = {}) {
   const out = { deleted: 0, scanned: 0 };
-  const days = typeof opts.retainDays === 'number' ? opts.retainDays : 30;
-  if (!(days > 0)) return out;
+  const days = typeof opts.retainDays === 'number' ? opts.retainDays : 0;
+  const keepAll = !(days > 0); // retention off: only orphaned temp files are cleaned
   const now = opts.now ?? Date.now();
   const cutoff = now - days * DAY;
   const tmpCutoff = now - 10 * 60000;
@@ -37,7 +37,7 @@ function pruneOld(root, opts = {}) {
     for (const n of names) {
       if (out.deleted >= maxDeletes || performance.now() - t0 > budgetMs) return out;
       const tmp = ORPHAN_TMP.test(n);
-      if (!tmp && !KEEP.test(n)) continue;
+      if (!tmp && (keepAll || !KEEP.test(n))) continue;
       if (opts.keepId && n.startsWith(opts.keepId + '.')) continue;
       const p = path.join(root, dir, n);
       out.scanned++;
