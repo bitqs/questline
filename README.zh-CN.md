@@ -86,7 +86,7 @@ Claude Code 本身就是个回合制游戏:你下一道 prompt(出招),Claude �
 /reload-plugins
 ```
 
-**HUD 会自己启用。** Slime 的「会话开始」钩子会自动把状态栏写进你的设置,所以下次开 session 游戏就直接在那了 —— 不用手动设置。(已经有状态栏,或想手动配?跑 `/slime:setup`。想关掉自动 HUD,在 `~/.claude/slime/config.json` 里设 `"autoHud": false`。)
+**HUD 会自己启用。** Slime 的「会话开始」钩子会自动把状态栏写进你的设置,所以下次开 session 游戏就直接在那了 —— 不用手动设置。(已经有自己的状态栏?Slime 绝不覆盖 —— 跑 `/slime:setup` 选 **combine(合并)**:你的状态栏原样保留,Slime HUD 加在下一行。想关掉自动 HUD,在 `~/.claude/slime/config.json` 里设 `"autoHud": false`。)
 
 打开自动更新,这样每次改进都能到你这:`/plugin` → Marketplaces → slime → Enable auto-update(第三方 marketplace 默认是关的)。
 
@@ -98,8 +98,8 @@ Claude Code 本身就是个回合制游戏:你下一道 prompt(出招),Claude �
 
 ## 排错
 
-- **`/plugin` 用不了?** Claude Code 太旧了 —— 更新(`brew upgrade claude-code` 或 `npm i -g @anthropic-ai/claude-code@latest`)再重启。
-- **HUD 没出现?** 跑 `/reload-plugins`(或重启 Claude Code)。如果你本来就有状态栏,Slime 不会覆盖它 —— 跑 `/slime:setup` 切换。
+- **`/plugin` 用不了?** Claude Code 太旧了 —— 更新(任何系统都能用 `claude update`,或 `brew upgrade claude-code` / `npm i -g @anthropic-ai/claude-code@latest`)再重启。
+- **HUD 没出现?** 跑 `/reload-plugins`(或重启 Claude Code)。如果你本来就有状态栏,Slime 不会覆盖它 —— 跑 `/slime:setup` 选 **combine(合并)** 两个都显示(或 **replace 替换**;**restore 还原** 换回你的)。
 - **「找不到插件」/ marketplace 过期?** `/plugin marketplace update slime`,再重装。
 - **`[HUD]` 链接点不开 / 竞技场打不开?** 本地竞技场服务在首次 session 启动;跑 **`/slime:arena`** 重新拉起。
 - **想关掉自动 HUD:** 在 `~/.claude/slime/config.json` 里设 `"autoHud": false`。
@@ -136,14 +136,18 @@ Slime 会观察你用哪种语言 prompt,并用同种语言回应 —— 目前�
 
 | 命令 | 作用 |
 |---|---|
-| `/slime:setup` | 启用状态栏 HUD |
+| `/slime:setup` | 安装状态栏 HUD —— 与你自己的状态栏**合并**、替换、跳过或还原 |
 | `/slime:achievements` | 你的等级、称号与徽章墙 |
 | `/slime:milestones` | 显示里程碑墙 |
 | `/slime:battlelog` | 回放本次 session 的回合报告 |
 | `/slime:wrapped` | 你这一周的战斗 —— 可分享卡片 |
 | `/slime:arena` | 在浏览器里打开像素竞技场 |
+| `/slime:prestige` | 转生(New Game+):等级/经验清零,换永久经验加成(会先确认) |
+| `/slime:update` | 更新到最新版 Slime |
 
 ### 终端顶部战斗窗格(tmux)
+
+仅 macOS / Linux(tmux 没有原生 Windows 版 —— Windows 上请用浏览器竞技场 `/slime:arena`)。
 
 ```bash
 tmux split-window -bv -l 6 "node \"$(pwd)/scripts/watch.js\""
@@ -186,7 +190,8 @@ npm run demo             # 本地假 session + 竞技场: http://127.0.0.1:4118
 
 - Claude Code(插件系统)
 - Node.js ≥ 18(Claude Code 本身已要求)
-- 无 npm 依赖、无网络调用、无需账号
+- 无 npm 依赖、无网络调用(唯一例外是需手动开启的 Haiku 起名)、无需账号
+- 支持 Windows 11、macOS、Linux —— Windows 上 Claude Code 通过 Git Bash(或 PowerShell)运行状态栏,Slime 的配置两者都能用
 
 ## 卸载
 
@@ -197,7 +202,7 @@ npm run demo             # 本地假 session + 竞技场: http://127.0.0.1:4118
 Hook 会被自动移除。两处可选残留:
 
 - 游戏数据:`rm -rf ~/.claude/slime`(Windows PowerShell:`Remove-Item -Recurse -Force "$HOME\.claude\slime"`)
-- 状态栏:若 `/slime:setup` 接过 HUD,删除(或还原)`~/.claude/settings.json` 里的 `statusLine` 项
+- 状态栏:卸载**之前**跑 `/slime:setup restore` 换回你原来的状态栏。忘了也不会坏 —— `settings.json` 指向 `~/.claude/slime/bin/` 里的一个小垫片,Slime 不在了它就显示你原来的状态栏(或什么都不显示);插件更新也不会再让状态栏失效。
 
 ## 许可
 
