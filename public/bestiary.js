@@ -453,7 +453,8 @@ body.calm .bst-float{animation:bstfade 1.6s linear forwards}
       el.textContent = text;
       el.style.color = col || '#fff';
       el.style.left = (r.left - wr.left + ((bs.x + bs.width / 2) / A.stage.W) * r.width - r.width * 0.06) + 'px';
-      el.style.top = (r.top - wr.top + (Math.max(20, bs.y) / A.stage.H) * r.height) + 'px';
+      const yMid = Math.max(70, bs.y + bs.height * 0.4); // mid-body: clear of the top plate even mid-fall
+      el.style.top = (r.top - wr.top + (yMid / A.stage.H) * r.height) + 'px';
       setTimeout(() => el.remove(), 1700);
     }, delay);
   }
@@ -695,7 +696,7 @@ body.calm .bst-float{animation:bstfade 1.6s linear forwards}
       if (cd.id === 'slime') { // the king's own body for the card
         drawSlimeCard(cd.ctx, cd.st, frame);
       } else drawSpecies(cd.ctx, cd.id, cd.st, frame, isCalm());
-      if (!ok) { cd.ctx.globalCompositeOperation = 'source-in'; cd.ctx.fillStyle = '#05070b'; cd.ctx.fillRect(0, 0, CW, CH); cd.ctx.globalCompositeOperation = 'source-over'; }
+      if (!ok) { cd.ctx.globalCompositeOperation = 'source-in'; cd.ctx.fillStyle = '#343c52'; cd.ctx.fillRect(0, 0, CW, CH); cd.ctx.globalCompositeOperation = 'source-over'; }
     }
     requestAnimationFrame(panelFrame);
   }
