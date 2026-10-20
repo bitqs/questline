@@ -173,7 +173,7 @@ function handle404(res) {
 
 // Exact-match whitelist: no fs paths are derived from user input, so
 // traversal is structurally impossible.
-const STATIC_WHITELIST = new Set(['/arena.js', '/sequencer.js', '/moves.js', '/minions.js', '/audio.js', '/vendor/pixi.min.js']);
+const STATIC_WHITELIST = new Set(['/arena.js', '/sequencer.js', '/moves.js', '/minions.js', '/audio.js', '/vendor/pixi.min.js', '/gear-sheet.js']);
 
 // Vendored audio (optional, dropped in later — e.g. ElevenLabs-generated SFX/BGM).
 // The regex is the whole guard: a flat filename, fixed extensions, no slashes or
@@ -228,6 +228,19 @@ function handleSetLang(req, res) {
   } catch { res.writeHead(500); res.end('{}'); }
 }
 
+/** Character sheet from the gear cache (scan runs out-of-process, see core/gear.js).
+ *  ?private=1 strips every setup-derived name server-side (stream mode).
+ *  @param {IncomingMessage} req @param {ServerResponse} res */
+function handleGear(req, res) {
+  try {
+    const q = new URL(req.url || '', 'http://localhost').searchParams;
+    const lang = q.get('lang') || locale.current();
+    const body = require('../core/gear').forArena(ROOT, { private: q.get('private') === '1', lang });
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+    res.end(JSON.stringify(body));
+  } catch { res.writeHead(500); res.end('{}'); }
+}
+
 // ── server factory ────────────────────────────────────────────────────────────
 
 function createServer() {
@@ -241,6 +254,8 @@ function createServer() {
       handleSessions(res);
     } else if (req.method === 'GET' && url === '/events') {
       handleEvents(req, res);
+    } else if (req.method === 'GET' && url === '/gear') {
+      handleGear(req, res);
     } else if (req.method === 'POST' && url === '/set-lang') {
       handleSetLang(req, res);
     } else if (req.method === 'GET' && STATIC_WHITELIST.has(url)) {

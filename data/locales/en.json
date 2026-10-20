@@ -95,5 +95,22 @@
   "egg.perk.crit": "💥 Crit +0.5%",
   "egg.perk.combo": "🔥 Combo cap +2%",
   "ach.eggsHeader": "🥚 Slime Eggs — {total}",
-  "ach.eggLine": "  {perk} ×{count}"
+  "ach.eggLine": "  {perk} ×{count}",
+  "gear.title": "Character Sheet",
+  "gear.score": "Gear Score",
+  "gear.subclass": "Sub-class: {cls}",
+  "gear.summary": "Last {days} days · {calls} actions · {n} {verb}",
+  "gear.familiars": "{sessions} sessions · familiars did {n} more",
+  "gear.empty": "empty",
+  "gear.more": "+{n} more",
+  "gear.dust": "💤 Unused for 7 days: {list} — carry weight; unequip what you never use",
+  "gear.partial": "(scan hit its time budget — partial counts)",
+  "gear.source": "source: local config + last 7 days of transcripts — read-only, counts only",
+  "gear.tagline": "Your plugins are your gear",
+  "gear.private": "Stream mode · names hidden",
+  "gear.privacyBtn": "Hide names (stream mode)",
+  "gear.scanning": "Counting your gear…",
+  "gear.missing": "No gear scan yet — run /slime:gear",
+  "gear.button": "Character sheet (G)",
+  "gear.close": "Close (Esc)"
 }
