@@ -34,7 +34,9 @@ function checkUpdate(cfgDirOverride) {
     const installed = /** @type {InstalledPlugins | null} */ (readJson(path.join(cfgDir, 'plugins', 'installed_plugins.json'), null));
     const entry = installed && installed.plugins && installed.plugins['slime@slime'];
     const sha = entry && entry[0] && entry[0].gitCommitSha;
-    if (!sha) return null;
+    // hex only: the sha lands in git argv (`${sha}..HEAD`), and a value that
+    // starts with "--" would be parsed by git as an option
+    if (typeof sha !== 'string' || !/^[0-9a-f]{7,64}$/i.test(sha)) return null;
     const settings = /** @type {ClaudeSettings | null} */ (readJson(path.join(cfgDir, 'settings.json'), null));
     const mp = settings && settings.extraKnownMarketplaces && settings.extraKnownMarketplaces.slime;
     if (!mp || !mp.source || mp.source.source !== 'directory' || !mp.source.path) return null;

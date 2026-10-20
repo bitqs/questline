@@ -15,21 +15,47 @@ function uiLink(live) {
   return `]8;;http://127.0.0.1:${port}[HUD]]8;;`;
 }
 
-// Strip C0/C1 controls (incl. ESC → kills ANSI/OSC); preserve emoji/CJK;
-// truncate by code point. Statusline runs on every keystroke — a planted
-// escape sequence in any state file would replay into the terminal forever.
+// Invisible / reordering code points that are not controls but still let state
+// text lie on screen: bidi embeddings, overrides and isolates (Trojan-Source
+// style "exe.txt" spoofing), zero-width chars, soft hyphen, line/paragraph
+// separators (they break the one-line HUD) and Unicode tag chars (invisible
+// "ASCII smuggling"). ZWJ (U+200D) is handled separately: emoji need it.
+const INVISIBLE_RE = /[\u00AD\u061C\u180E\u200B\u200C\u200E\u200F\u202A-\u202E\u2028\u2029\u2060-\u2064\u2066-\u2069\uFEFF\uFFF9-\uFFFB]|[\u{E0000}-\u{E007F}]/u;
+const PICTO_RE = /\p{Extended_Pictographic}|\p{Emoji_Modifier}|\uFE0F/u;
+
+// Strip C0/C1 controls (incl. ESC and the 8-bit CSI U+009B → kills ANSI/OSC)
+// plus the invisible set above; preserve emoji/CJK; truncate by code point.
+// Statusline runs on every keystroke — a planted escape sequence in any state
+// file would replay into the terminal forever.
 /** @param {unknown} s @param {number} [max] @returns {string} */
 function sanitize(s, max = 60) {
   if (s == null) return '';
+  const chars = Array.from(String(s));
   const kept = [];
-  for (const ch of String(s)) {
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
     const cp = ch.codePointAt(0) ?? 0;
     if (cp < 0x20 || cp === 0x7f || (cp >= 0x80 && cp <= 0x9f)) continue;
+    if (cp === 0x200d) {
+      // ZWJ survives only inside an emoji sequence (👩‍💻, 🏳️‍🌈)
+      if (!PICTO_RE.test(kept[kept.length - 1] || '') || !PICTO_RE.test(chars[i + 1] || '')) continue;
+    } else if (INVISIBLE_RE.test(ch)) continue;
     kept.push(ch);
   }
   if (kept.length > max) return kept.slice(0, max).join('') + '…';
   return kept.join('');
 }
+
+// Numeric HUD slots (level, kills, boss HP…) are printed straight into the
+// terminal line, so a state file holding a *string* there would bypass
+// sanitize. Coerce: finite number or 0.
+/** @param {unknown} v @returns {number} */
+function num(v) {
+  const n = typeof v === 'number' ? v : (typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN);
+  return Number.isFinite(n) ? n : 0;
+}
+/** HP for bar(): clamped so a planted 1000 can't throw (repeat(-n)) and blank the HUD. @param {unknown} v */
+const pct = (v) => Math.max(0, Math.min(100, num(v)));
 
 /** ms → "Xm Ys" / "Ys" (mirrors Claude Code's own elapsed display). @param {number} ms @returns {string} */
 function fmtDur(ms) {
@@ -63,12 +89,13 @@ function render(snap, stdinJson, tips, now, usageCache, lang, live, level, quest
   const l = lang || locale.current();
   /** @param {string} key @param {Record<string, unknown>} [vars] @returns {string} */
   const T = (key, vars) => locale.fmt(locale.t(key, l), vars);
-  const pr = prestige ? ` ⟳${prestige}` : '';
-  const lv = level ? ` ✦Lv${level}` : '';
+  // numeric slots are coerced (num): profile.json is replayed here on every keystroke
+  const pr = num(prestige) ? ` ⟳${num(prestige)}` : '';
+  const lv = num(level) ? ` ✦Lv${num(level)}` : '';
   const q = quest ? ` 🎯${sanitize(quest, 12)}` : '';
   // daily streak badge (only once it's a real streak, so a single day isn't noise)
-  const st = (streak && streak >= 2) ? ` 🔥${streak}d` : '';
-  const eg = eggs ? ` 🥚${eggs}` : '';
+  const st = num(streak) >= 2 ? ` 🔥${num(streak)}d` : '';
+  const eg = num(eggs) ? ` 🥚${num(eggs)}` : '';
   const hpVal = usage.hp(usageCache);
   const wtkVal = usage.week(usageCache);
   // DTK (daily, 5h window) + WTK (weekly, 7-day window) meters, labelled.
@@ -100,26 +127,26 @@ function render(snap, stdinJson, tips, now, usageCache, lang, live, level, quest
   if (snap.boss && snap.boss.broken) {
     parts.push(T('hud.broken') + cnt);
   } else if (snap.boss) {
-    parts.push(`👾 ${bar(snap.boss.hp)} ${snap.boss.hp}%${cnt}`);
+    parts.push(`👾 ${bar(pct(snap.boss.hp))} ${num(snap.boss.hp)}%${cnt}`);
   }
   const next = todos.find((t) => t.status === 'in_progress') || todos.find((t) => t.status === 'pending');
   if (next) parts.push(T('hud.next', { step: sanitize(next.activeForm || next.content, 40) }));
-  if (snap.combo > 1) parts.push(`🔥×${snap.combo}`);
-  if (snap.summons > 0) parts.push(`🐺×${snap.summons}`);
-  parts.push(`💀${snap.kills || 0} ⚔️${snap.dmg || 0}`);
+  if (num(snap.combo) > 1) parts.push(`🔥×${num(snap.combo)}`);
+  if (num(snap.summons) > 0) parts.push(`🐺×${num(snap.summons)}`);
+  parts.push(`💀${num(snap.kills)} ⚔️${num(snap.dmg)}`);
   const cost = stdinJson && stdinJson.cost && stdinJson.cost.total_cost_usd;
   if (typeof cost === 'number' && Number.isFinite(cost)) parts.push(`💰$${cost.toFixed(2)}`);
   // turn telemetry, wrapped from the statusline stdin (elapsed + ↑ input / ↓ output tokens).
   // elapsed ticks live between events: last known duration + wall-clock since it was cached.
   const dur = (usageCache && usageCache.durationMs != null)
-    ? usageCache.durationMs + Math.max(0, now - (usageCache.t || now))
+    ? num(usageCache.durationMs) + Math.max(0, now - (num(usageCache.t) || now))
     : null;
-  const up = usageCache && usageCache.ctxTokens;
-  const dn = usageCache && usageCache.outTokens;
+  const up = usageCache && num(usageCache.ctxTokens);
+  const dn = usageCache && num(usageCache.outTokens);
   const tele = [dur ? `⏱${fmtDur(dur)}` : '', up ? `↑${fmtTok(up)}` : '', dn ? `↓${fmtTok(dn)}` : ''].filter(Boolean).join(' ');
   if (tele) parts.push(tele);
   if (snap.lastText) parts.push(sanitize(snap.lastText, 120));
   return parts.join(' | ');
 }
 
-module.exports = { render, sanitize };
+module.exports = { render, sanitize, num, pct };
