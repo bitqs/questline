@@ -100,7 +100,8 @@ function render(snap, stdinJson, tips, now, usageCache, lang, live, level, quest
   const wtkVal = usage.week(usageCache);
   // DTK (daily, 5h window) + WTK (weekly, 7-day window) meters, labelled.
   const meters = [hpVal != null ? `⚡ DTK${hpVal}%` : '', wtkVal != null ? `🏕 WTK${wtkVal}%` : ''].filter(Boolean).join('  ');
-  const mSuffix = meters ? ' ' + meters : '';
+  const og = require('./oracle').glyph(usageCache, now, l); // 🔮 forecast: shown only when a window runs dry before its reset
+  const mSuffix = (meters ? ' ' + meters : '') + (og ? ' ' + sanitize(og, 16) : '');
   if (hpVal === 0) {
     const t = usage.restTime(usageCache);
     return t ? T('hud.restAt', { time: t }) : T('hud.restSoon');

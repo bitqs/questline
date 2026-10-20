@@ -166,6 +166,23 @@ function handleSessions(res) {
   } catch { res.writeHead(500); res.end('{}'); }
 }
 
+/** 🔮 Token Oracle: forecast for both rate windows + the panel's strings (read-only).
+ *  @param {ServerResponse} res */
+function handleOracle(res) {
+  try {
+    const oracle = require('../core/oracle');
+    const fc = oracle.forecastAll(readCache(), oracle.readHistory(), Date.now());
+    /** @type {Record<string, Record<string, string>>} */
+    const i18n = { en: {}, zh: {} };
+    for (const l of ['en', 'zh']) {
+      const cat = /** @type {Record<string, unknown>} */ (locale.catalog(l));
+      for (const k of Object.keys(cat)) if (k.startsWith('oracle.') && !k.startsWith('oracle.r.')) i18n[l][k] = String(cat[k]);
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ now: Math.round(Date.now() / 1000), lang: locale.current(), five: fc.five, week: fc.week, i18n }));
+  } catch { res.writeHead(500); res.end('{}'); }
+}
+
 /** @param {ServerResponse} res */
 function handle404(res) {
   res.writeHead(404);
@@ -174,7 +191,7 @@ function handle404(res) {
 
 // Exact-match whitelist: no fs paths are derived from user input, so
 // traversal is structurally impossible.
-const STATIC_WHITELIST = new Set(['/arena.js', '/sequencer.js', '/moves.js', '/minions.js', '/audio.js', '/vendor/pixi.min.js', '/ux.js', '/ux.css']);
+const STATIC_WHITELIST = new Set(['/arena.js', '/sequencer.js', '/moves.js', '/minions.js', '/audio.js', '/vendor/pixi.min.js', '/ux.js', '/ux.css', '/oracle.js']);
 
 // Vendored audio (optional, dropped in later — e.g. ElevenLabs-generated SFX/BGM).
 // The regex is the whole guard: a flat filename, fixed extensions, no slashes or
@@ -261,6 +278,8 @@ function createServer() {
       handleState(req, res);
     } else if (req.method === 'GET' && url === '/ui-strings') {
       handleUiStrings(res);
+    } else if (req.method === 'GET' && url === '/oracle') {
+      handleOracle(res);
     } else if (req.method === 'GET' && url === '/sessions') {
       handleSessions(res);
     } else if (req.method === 'GET' && url === '/events') {
