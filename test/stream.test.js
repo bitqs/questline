@@ -121,6 +121,12 @@ test('stream.js never writes event data through innerHTML', () => {
   assert.doesNotMatch(src, /innerHTML|outerHTML|insertAdjacentHTML|document\.write/);
 });
 
+test('/slime:stream documents all three stream URLs and the plugin-root launcher', () => {
+  const doc = fs.readFileSync(path.join(__dirname, '..', 'commands', 'stream.md'), 'utf8');
+  assert.match(doc, /CLAUDE_PLUGIN_ROOT/);
+  for (const q of ['?stream=1', '?stream=1&layout=portrait', '?stream=1&overlay=1', '&privacy=0']) assert.ok(doc.includes(q), q);
+});
+
 test('serve: /stream.js and /stream.css are whitelisted with the right mime', async () => {
   const srv = createServer();
   await new Promise((r) => srv.listen(0, '127.0.0.1', () => r(undefined)));
