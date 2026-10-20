@@ -57,6 +57,7 @@
   "hud.awaiting": "⚔️ Slime — 等待首次遭遇",
   "setup.hint": "🟢 Slime：你已经有自己的状态栏，所以 Slime 的 HUD 没显示。输入 /slime:setup 选「合并」——你的状态栏原样保留，Slime 在下面加一行。",
   "setup.current": "当前状态栏：{cmd}",
+  "setup.saved": "已保存的原状态栏：{cmd}",
   "setup.none": "还没有配置状态栏——可以直接装 Slime HUD。",
   "setup.isSlime": "✅ Slime HUD 已安装（模式：{mode}）。",
   "setup.isLegacy": "⚠️ 你的 Slime HUD 指向一个旧版本插件目录，下次更新后会变空白。选下面任一选项即可修好。",

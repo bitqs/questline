@@ -28,7 +28,7 @@ if (!mode) {
   else if (st.kind === 'none') out.push(T('setup.none'));
   else if (st.kind === 'slime') {
     out.push(T('setup.isSlime', { mode: T(`setup.mode.${st.mode || 'replace'}`) }));
-    if (st.original && st.original.command) out.push(T('setup.current', { cmd: sanitize(st.original.command, 120) }));
+    if (st.original && st.original.command) out.push(T('setup.saved', { cmd: sanitize(st.original.command, 120) }));
   } else {
     if (st.kind === 'legacy') out.push(T('setup.isLegacy'));
     else out.push(T('setup.current', { cmd: sanitize(st.current && st.current.command, 120) }));

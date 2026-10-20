@@ -45,6 +45,14 @@ test('legacy version-hashed path is migrated to the shim, keeping padding/refres
   assert.strictEqual(sl.refreshInterval, 5);
 });
 
+test('a Slime dev-clone path is left alone (stable); only cache paths are migrated', () => {
+  const dev = { type: 'command', command: 'node "D:/Projects/Slime/scripts/statusline.js"' };
+  writeSettings({ statusLine: dev });
+  assert.strictEqual(inst.classify(dev, ROOT), 'slime');
+  assert.strictEqual(inst.ensureForSession(PLUGIN, o), null);
+  assert.deepStrictEqual(readSettings(), { statusLine: dev });
+});
+
 test("the user's own statusline is never touched by the hook — only a hint", () => {
   writeSettings({ statusLine: USER_SL, theme: 'dark' });
   assert.strictEqual(inst.ensureForSession(PLUGIN, o), 'hint');

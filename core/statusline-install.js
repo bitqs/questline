@@ -43,7 +43,10 @@ function classify(sl, root) {
   if (!sl || typeof sl !== 'object') return 'none';
   const cmd = fwd(String(/** @type {StatusLine} */ (sl).command || ''));
   if (cmd.toLowerCase().includes(fwd(shimPath(root)).toLowerCase())) return 'slime';
-  if (/\bnode\s+"?[^"]*slime[^"]*\/scripts\/statusline\.js"?\s*$/i.test(cmd)) return 'legacy';
+  if (/\bnode\s+"?[^"]*slime[^"]*\/scripts\/statusline\.js"?\s*$/i.test(cmd)) {
+    // only the version-hashed cache copy goes stale on update; a dev clone path is stable
+    return /\/plugins\/cache\//i.test(cmd) ? 'legacy' : 'slime';
+  }
   return 'other';
 }
 
@@ -142,6 +145,7 @@ function apply(mode, pluginRoot, o = {}) {
   }
   if (mode === 'combine' && !orig) return { ok: false, reason: 'nothing-to-combine' };
   writeShim(pluginRoot, o.root);
+  if (!fs.existsSync(shimPath(o.root))) return { ok: false, reason: 'write' }; // never point at a missing shim
   settings.statusLine = slimeStatusLine(orig || cur, o.root);
   sl.mode = mode;
   if (mode === 'combine' && orig) sl.chain = String(orig.command);
@@ -159,6 +163,7 @@ function apply(mode, pluginRoot, o = {}) {
  */
 function ensureForSession(pluginRoot, o = {}) {
   writeShim(pluginRoot, o.root);
+  if (!fs.existsSync(shimPath(o.root))) return null; // never point settings at a missing shim
   const settings = readSettings(o.env);
   if (!settings) return null; // corrupt/half-written → never overwrite
   const cur = /** @type {StatusLine | undefined} */ (settings.statusLine);

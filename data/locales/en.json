@@ -18,6 +18,7 @@
   "hud.awaiting": "⚔️ Slime — awaiting first encounter",
   "setup.hint": "🟢 Slime: you already have your own statusline, so the Slime HUD is hidden. Run /slime:setup and choose \"combine\" — your line stays exactly as it is, Slime adds one row below it.",
   "setup.current": "Current statusline: {cmd}",
+  "setup.saved": "Saved original statusline: {cmd}",
   "setup.none": "No statusline configured yet — installing the Slime HUD is safe.",
   "setup.isSlime": "✅ The Slime HUD is installed (mode: {mode}).",
   "setup.isLegacy": "⚠️ Your Slime HUD points at an old plugin version folder; it will go blank after the next update. Choose an option below to fix it.",
