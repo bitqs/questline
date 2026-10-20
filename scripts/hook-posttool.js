@@ -10,6 +10,7 @@ const loot = require('../core/loot');
 const eggs = require('../core/eggs');
 const prog = require('../core/progression');
 const { runHook } = require('../core/hook-runner');
+const raidHook = require('../core/raid-hook');
 
 runHook((/** @type {HookPayload} */ p) => {
   if (p && p.session_id) {
@@ -31,6 +32,7 @@ runHook((/** @type {HookPayload} */ p) => {
         boss.save(p.cwd, b);
       }
     }
+    raidHook.decorateResolve(ev, p); // raid: who landed it (subagent tool calls only)
     state.appendEvent(id, ev);
     snap.combo = ev.combo ?? snap.combo;
     if (ev.dmg) snap.dmg = (snap.dmg || 0) + ev.dmg;

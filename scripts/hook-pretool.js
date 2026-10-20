@@ -5,6 +5,7 @@ const state = require('../core/state');
 const mapper = require('../core/mapper');
 const locale = require('../core/locale');
 const { runHook } = require('../core/hook-runner');
+const raidHook = require('../core/raid-hook');
 
 runHook((/** @type {HookPayload} */ p) => {
   if (p && p.session_id) {
@@ -12,7 +13,10 @@ runHook((/** @type {HookPayload} */ p) => {
     const snap = state.readSnapshot(id) || { sessionId: id, turn: 0, combo: 0, kills: 0, dmg: 0, summons: 0 };
     snap.casts = (snap.casts || 0) + 1;
     const ev = mapper.cast(p, snap.casts, locale.current());
+    raidHook.decorateCast(ev, p, snap); // raid: who cast it (subagent tool calls only)
     state.appendEvent(id, ev);
+    const spawn = raidHook.spawnEvent(p); // raid: parent's Agent call names the newcomer
+    if (spawn) state.appendEvent(id, spawn);
     const t = (p.tool_name || '').toLowerCase();
     if (t === 'agent' || t === 'task') {
       snap.summons = (snap.summons || 0) + 1;
