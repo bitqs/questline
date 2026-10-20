@@ -11,6 +11,8 @@
   const $ = (id) => document.getElementById(id);
   const stage = $('stage-wrap'), cw = $('canvas-wrap'), nameEl = $('boss-name'), bar = $('top-bar');
   if (!stage || !cw || !nameEl || !bar) return;
+  // the dedicated live layout (?stream=1, its own files) owns its DOM — stay out of its way
+  if (new URLSearchParams(location.search).get('stream') === '1') return;
   const CALM = document.body.classList.contains('calm');
 
   // ── strings (data/locales/*.json → arena.ux.*) ──
