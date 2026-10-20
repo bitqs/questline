@@ -16,9 +16,14 @@ function rank({ hits = 0, kills = 0, dmg = 0 }) {
   return 'C';
 }
 
-/** @param {SlimeEvent[]} events @returns {{ dmg: number; kills: number; hits: number; casts: number; maxCombo: number }} */
-function aggregate(events) {
-  const lastEnd = events.map((e) => e.kind).lastIndexOf('turn_end');
+/** Totals since the last event whose kind is in `after` (default: the turn).
+ *  Defeat paths pass ['turn_end', 'boss_down'] so a second boss downed in the
+ *  same turn isn't paid again for the first one's damage and kills.
+ *  @param {SlimeEvent[]} events @param {string[]} [after]
+ *  @returns {{ dmg: number; kills: number; hits: number; casts: number; maxCombo: number }} */
+function aggregate(events, after = ['turn_end']) {
+  let lastEnd = -1;
+  events.forEach((e, i) => { if (after.includes(e.kind)) lastEnd = i; });
   const turn = events.slice(lastEnd + 1);
   let combo = 0, maxCombo = 0;
   const a = { dmg: 0, kills: 0, hits: 0, casts: 0, maxCombo: 0 };

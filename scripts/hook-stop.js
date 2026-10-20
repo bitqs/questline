@@ -40,10 +40,12 @@ runHook((/** @type {HookPayload} */ p) => {
       if (b.broken) {
         // all todos done and still broken at stop → confirmed kill, no typing needed.
         // Whole-fight totals win over the current-turn agg (multi-turn fights).
+        // this fight only — not a boss already downed earlier this turn
+        const fight = report.aggregate(events, ['turn_end', 'boss_down']);
         const r = boss.recordDefeat(p.cwd, b, {
-          dmg: Math.max(agg.dmg, b.fightDmg || 0),
-          kills: Math.max(agg.kills, b.fightKills || 0),
-          maxCombo: Math.max(agg.maxCombo, b.fightMaxCombo || 0),
+          dmg: Math.max(fight.dmg, b.fightDmg || 0),
+          kills: Math.max(fight.kills, b.fightKills || 0),
+          maxCombo: Math.max(fight.maxCombo, b.fightMaxCombo || 0),
         });
         defeated = true;
         defeatQuests = r.newQuests || [];

@@ -76,6 +76,43 @@ test('all-done todos after an auto-down do not spawn and kill a phantom boss', (
   assert.equal(state.readProfile().milestones.filter((m) => m.boss === b.name || m.project === cwd).length, 1);
 });
 
+// ── 🟡 test kills never reached the fight totals ───────────────────────────
+test('a test kill in an earlier turn still pays out when the boss dies later', () => {
+  const state = require('../core/state');
+  const boss = require('../core/boss');
+  const sid = 'fightkills', cwd = '/p/fightkills';
+  run('hook-prompt.js', { session_id: sid, cwd, prompt: 'add export' });
+  run('hook-posttool.js', { session_id: sid, cwd, tool_name: 'Bash', tool_input: { command: 'npm test' } });
+  assert.equal(boss.loadOrCreate(cwd, '').fightKills, 1, 'the kill is part of the fight');
+  run('hook-stop.js', { session_id: sid, cwd });
+  run('hook-prompt.js', { session_id: sid, cwd, prompt: 'add export' });
+  const b = boss.loadOrCreate(cwd, '');
+  b.estLines = 40; b.dmgTaken = 39; b.hp = 3; boss.save(cwd, b);
+  run('hook-posttool.js', { session_id: sid, cwd, tool_name: 'Edit', tool_input: { file_path: 'a.js', new_string: '1\n2\n3\n4\n5\n6\n7\n8\n9\n10' } });
+  const m = state.readProfile().milestones.find((x) => x.boss === b.name);
+  assert.ok(m, 'boss recorded');
+  assert.equal(m.kills, 1, 'turn-1 test kill counted at the turn-2 kill');
+});
+
+test('a second boss killed in the same turn is paid only for its own fight', () => {
+  const state = require('../core/state');
+  const boss = require('../core/boss');
+  const sid = 'twokills', cwd = '/p/twokills';
+  run('hook-prompt.js', { session_id: sid, cwd, prompt: 'build importer' });
+  run('hook-posttool.js', { session_id: sid, cwd, tool_name: 'Bash', tool_input: { command: 'npm test' } });
+  const a = boss.loadOrCreate(cwd, '');
+  a.estLines = 40; a.dmgTaken = 39; a.hp = 3; boss.save(cwd, a);
+  const edit = (n) => run('hook-posttool.js', { session_id: sid, cwd, tool_name: 'Edit',
+    tool_input: { file_path: 'a.js', new_string: Array.from({ length: n }, (_, i) => 'l' + i).join('\n') } });
+  edit(10); // boss A down
+  for (let i = 0; i < 6 && count(sid, 'boss_down') < 2; i++) edit(20); // fresh boss B, 18-line hit cap
+  assert.equal(count(sid, 'boss_down'), 2);
+  const ms = state.readProfile().milestones.filter((x) => x.project === cwd);
+  assert.equal(ms.length, 2);
+  assert.equal(ms[1].kills, 0, 'boss B saw no test kill — A\'s kill must not be paid twice');
+  assert.ok(ms[1].dmg < 10 + 4 * 20, 'boss B is not paid for boss A\'s damage');
+});
+
 // ── 🟠 cwd follows `cd` → a subdirectory must not spawn a second boss ──────
 test('cd into a subdirectory keeps hitting the project boss (CLAUDE_PROJECT_DIR anchor)', () => {
   const boss = require('../core/boss');

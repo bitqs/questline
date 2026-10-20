@@ -28,6 +28,9 @@ runHook((/** @type {HookPayload} */ p) => {
         ev.text = locale.t('resolve.alreadyClear', locale.current());
       } else {
         b.testKillSigs = sigs.concat(sig).slice(-20);
+        // whole-fight kill total (the increment in the dmg block below never
+        // ran: a test kill carries no dmg) so a multi-turn fight pays for it
+        b.fightKills = (b.fightKills || 0) + 1;
         boss.save(p.cwd, b);
       }
     }
@@ -190,7 +193,8 @@ runHook((/** @type {HookPayload} */ p) => {
       const fb = boss.loadOrCreate(p.cwd, '');
       if (fb.broken && fb.hp === 0) {
         const lang = locale.current();
-        const agg = report.aggregate(state.readEvents(id));
+        // this fight only: a boss already downed earlier this turn was paid
+        const agg = report.aggregate(state.readEvents(id), ['turn_end', 'boss_down']);
         // whole-fight totals win over the current-turn agg (multi-turn fights)
         const r = boss.recordDefeat(p.cwd, fb, {
           dmg: Math.max(agg.dmg, fb.fightDmg || 0),
