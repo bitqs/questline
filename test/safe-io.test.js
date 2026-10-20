@@ -11,6 +11,23 @@ function tmpdir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'slime-safeio-'));
 }
 
+// Windows: a file/dir symlink needs admin or Developer Mode (EPERM otherwise).
+// Dir cases use an NTFS junction there instead: junctions need no privilege,
+// are the realistic swap primitive for a non-admin attacker, and lstat reports
+// them as symbolic links, so the refusal path really runs. File cases skip
+// (not fail) when the OS refuses to create the link.
+/** @param {string} target @param {string} link @param {'file'|'dir'} kind @returns {boolean} created */
+function trySymlink(target, link, kind) {
+  try {
+    fs.symlinkSync(target, link, kind === 'dir' && process.platform === 'win32' ? 'junction' : kind);
+    return true;
+  } catch (e) {
+    if (/** @type {NodeJS.ErrnoException} */ (e).code === 'EPERM') return false;
+    throw e;
+  }
+}
+const NO_SYMLINK = 'file symlinks need admin/Developer Mode on Windows (EPERM)';
+
 test('safeWrite writes content atomically with 0600', () => {
   const d = tmpdir();
   const p = path.join(d, 'a.json');
@@ -23,12 +40,12 @@ test('safeWrite writes content atomically with 0600', () => {
   assert.deepStrictEqual(fs.readdirSync(d), ['a.json']);
 });
 
-test('safeWrite refuses symlink target, victim untouched', () => {
+test('safeWrite refuses symlink target, victim untouched', (t) => {
   const d = tmpdir();
   const victim = path.join(d, 'victim.txt');
   fs.writeFileSync(victim, 'precious');
   const link = path.join(d, 'flag.json');
-  fs.symlinkSync(victim, link);
+  if (!trySymlink(victim, link, 'file')) return t.skip(NO_SYMLINK);
   assert.strictEqual(safeWrite(link, 'evil'), false);
   assert.strictEqual(fs.readFileSync(victim, 'utf8'), 'precious');
 });
@@ -38,12 +55,12 @@ test('safeWrite refuses symlinked parent dir', () => {
   const realDir = path.join(d, 'real');
   fs.mkdirSync(realDir);
   const linkDir = path.join(d, 'linkdir');
-  fs.symlinkSync(realDir, linkDir);
+  assert.ok(trySymlink(realDir, linkDir, 'dir'), 'dir link (junction on Windows) must be creatable');
   assert.strictEqual(safeWrite(path.join(linkDir, 'f.json'), 'x'), false);
   assert.deepStrictEqual(fs.readdirSync(realDir), []);
 });
 
-test('safeAppend appends lines, refuses symlink', () => {
+test('safeAppend appends lines, refuses symlink', (t) => {
   const d = tmpdir();
   const p = path.join(d, 'log.jsonl');
   assert.strictEqual(safeAppend(p, 'one\n'), true);
@@ -52,7 +69,7 @@ test('safeAppend appends lines, refuses symlink', () => {
   const victim = path.join(d, 'v.txt');
   fs.writeFileSync(victim, '');
   const link = path.join(d, 'lnk.jsonl');
-  fs.symlinkSync(victim, link);
+  if (!trySymlink(victim, link, 'file')) return t.skip(NO_SYMLINK);
   assert.strictEqual(safeAppend(link, 'evil\n'), false);
   assert.strictEqual(fs.readFileSync(victim, 'utf8'), '');
 });
@@ -75,7 +92,7 @@ test('safeMkdir creates nested dirs, refuses symlinked target', () => {
   const real = path.join(d, 'real2');
   fs.mkdirSync(real);
   const lnk = path.join(d, 'lnk2');
-  fs.symlinkSync(real, lnk);
+  assert.ok(trySymlink(real, lnk, 'dir'), 'dir link (junction on Windows) must be creatable');
   assert.strictEqual(safeMkdir(lnk), false);
 });
 
