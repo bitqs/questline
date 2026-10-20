@@ -281,4 +281,8 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
   process.on('exit', () => arenaStatus.clearMarker());
+  // ── onboard: a plugin update deletes this version's dir; a server left running
+  // from it 404s forever AND blocks the relaunch (readLive() still says "live").
+  // Exit once our public/ is gone so the next SessionStart starts the new version.
+  setInterval(() => { if (!fs.existsSync(PUBLIC_DIR)) shutdown(); }, 15000).unref();
 }
