@@ -10,6 +10,7 @@ const loot = require('../core/loot');
 const eggs = require('../core/eggs');
 const prog = require('../core/progression');
 const { runHook } = require('../core/hook-runner');
+const raidHook = require('../core/raid-hook');
 
 runHook((/** @type {HookPayload} */ p) => {
   if (p && p.session_id) {
@@ -36,6 +37,7 @@ runHook((/** @type {HookPayload} */ p) => {
     }
     // bestiary: tag test-runner results pass/fail for the Hydra's heads (display-only)
     try { const ts = require('../core/bestiary').testSignal(p); if (ts) ev.test = ts; } catch {}
+    raidHook.decorateResolve(ev, p); // raid: who landed it (subagent tool calls only)
     state.appendEvent(id, ev);
     snap.combo = ev.combo ?? snap.combo;
     if (ev.dmg) snap.dmg = (snap.dmg || 0) + ev.dmg;
@@ -223,6 +225,8 @@ runHook((/** @type {HookPayload} */ p) => {
     state.writeSnapshot(id, snap);
     // a failed question/plan call is neither an answer nor an approval
     const failed = p.hook_event_name === 'PostToolUseFailure';
+    // raid: a failed subagent call is that member's miss (additive raid_miss event; main arena ignores it)
+    if (failed) { try { const mev = raidHook.missEvent(p); if (mev) state.appendEvent(id, mev); } catch {} }
     if (!failed && p.tool_name === 'AskUserQuestion') {
       const ans = (p.tool_response && p.tool_response.answers) || {};
       const chosen = Object.values(ans).filter((v) => typeof v === 'string').map((v) => v.slice(0, 60));

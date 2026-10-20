@@ -223,7 +223,9 @@ function handle404(res) {
 
 // Exact-match whitelist: no fs paths are derived from user input, so
 // traversal is structurally impossible.
-const STATIC_WHITELIST = new Set(['/arena.js', '/sequencer.js', '/moves.js', '/minions.js', '/audio.js', '/vendor/pixi.min.js', '/ux.js', '/ux.css', '/oracle.js', '/gear-sheet.js', '/portrait.js', '/world.js', '/stream.js', '/stream.css', '/bestiary.js']);
+const STATIC_WHITELIST = new Set(['/arena.js', '/sequencer.js', '/moves.js', '/minions.js', '/audio.js', '/vendor/pixi.min.js', '/ux.js', '/ux.css', '/oracle.js', '/gear-sheet.js', '/portrait.js', '/world.js', '/stream.js', '/stream.css', '/bestiary.js', '/raid.js']);
+// raid: the pure UMD raid engine lives in core/ (shared with the hooks) — one fixed file, no path derivation
+const RAID_CORE = path.join(__dirname, '..', 'core', 'raid.js');
 
 // Vendored audio (optional, dropped in later — e.g. ElevenLabs-generated SFX/BGM).
 // The regex is the whole guard: a flat filename, fixed extensions, no slashes or
@@ -339,6 +341,8 @@ function createServer() {
       handleSetLang(req, res);
     } else if (req.method === 'GET' && STATIC_WHITELIST.has(url)) {
       handleStatic(url, res);
+    } else if (req.method === 'GET' && url === '/raid-core.js') {
+      handleStatic(path.relative(PUBLIC_DIR, RAID_CORE), res);
     } else if (req.method === 'GET' && AUDIO_RE.test(url)) {
       handleAudio(url, res);
     } else if ((req.method === 'GET' || req.method === 'HEAD') && portraitRoutes.match(url)) {
