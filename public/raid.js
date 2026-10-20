@@ -207,15 +207,15 @@
           if ((f.act === 'test' || f.act === 'commit') && floaters.length < 14 && clock - (vis(m).msT || -1e9) > 1500) {
             const v = vis(m);
             v.msT = clock;
-            floaters.push({ x: v.x, y: v.y - 140, text: f.act === 'test' ? T.testOk : T.committed, color: '#9dffc6', size: 30, t0: clock, dur: 1400 });
+            floaters.push({ x: v.tx, y: v.ty - 150, text: f.act === 'test' ? T.testOk : T.committed, color: '#9dffc6', size: 30, t0: clock, dur: 1400, rise: 40 });
           }
           break;
-        case 'miss': floaters.length < 14 && floaters.push({ x: vis(m).x, y: vis(m).y - 100, text: 'MISS', color: '#c9c9d6', size: 32, t0: clock, dur: 900 }); break;
+        case 'miss': floaters.length < 14 && floaters.push({ x: vis(m).tx, y: vis(m).ty - 40, text: 'MISS', color: '#c9c9d6', size: 32, t0: clock, dur: 900, rise: 40 }); break;
         case 'camp': vis(m).campK = -1; relayout(); say(T.camp(label(m))); vis(m).pulseT = clock; break;
         case 'fall': say(T.fall(label(m))); vis(m).pulseT = clock; break;
         case 'rejoin': vis(m).campK = -1; relayout(); break;
         case 'phase': shout(T.banner[f.phase] || ''); break;
-        case 'kill': shout(T.kill, 3200); if (!CALM) burst(); break;
+        case 'kill': shout(T.kill, 3200); finisher(); if (!CALM) burst(); break;
         case 'wipe': shout(T.wipe, 3200); break;
         default: break;
       }
@@ -248,8 +248,15 @@
     s.v.inFlight = false;
     bossHitT = clock;
     const big = s.dmg >= 30;
-    if (floaters.length < 12) floaters.push({ x: s.x1, y: s.y1 - 20, text: `-${fmt(s.dmg)}`, color: mcol(s.m), size: big ? 76 : 60, t0: clock, dur: 1000 });
+    if (s.dmg && floaters.length < 12) floaters.push({ x: s.x1, y: s.y1 - 20, text: `-${fmt(s.dmg)}`, color: mcol(s.m), size: big ? 76 : 60, t0: clock, dur: 1000 });
     if (s.v.pend) launch(s.m, s.v);
+  }
+  function finisher() {
+    for (const m of raid.members) {
+      if (m.status !== 'camp') continue;
+      const v = vis(m);
+      shots.push({ m, v, x0: v.x + 20, y0: v.y - 30, x1: BX - BR * 0.6 + Math.random() * BR * 1.2, y1: BY - BR * 0.95 + Math.random() * BR * 0.8, t0: clock + Math.random() * 400, dur: 700, dmg: 0 });
+    }
   }
   function burst() { for (let i = 0; i < 140; i++) confetti.push({ x: BX + (Math.random() - 0.5) * 300, y: BY - 300, vx: (Math.random() - 0.5) * 0.9, vy: -Math.random() * 0.9 - 0.3, c: ['#ffd166', '#4fd18b', '#a98bff', '#ff6b8b', '#9fe7ff'][i % 5], t0: clock }); }
 
@@ -356,7 +363,9 @@
     ctx.restore();
     // name tag + action bubble (fighting members only — campers are listed in the raid frame)
     if (m.status === 'fight') {
-      outlinedText((m === mvp ? '👑 ' : '') + C.clean(label(m), 9), v.x, v.y - r * 2.45, 26, m === mvp ? '#ffd166' : '#fff');
+      const tag = privacy() || !m.name || /^#\d+$/.test(m.name) ? `#${m.idx + 1}` : C.clean(m.name, 9);
+      outlinedText(tag, v.x, v.y - r * 2.45, 26, m === mvp ? '#ffd166' : '#fff');
+      if (m === mvp) outlinedText('👑', v.x, v.y - r * 3.25, 30, '#ffd166');
       if (clock - v.emojiT < 700) outlinedText(v.emoji, v.x + r * 1.15, v.y - r * 1.6, 30, '#fff');
     }
   }
@@ -439,6 +448,7 @@
     const bn = raid.boss.name || (arenaBoss && arenaBoss.textContent && arenaBoss.textContent !== '—' ? arenaBoss.textContent : '') || T.bossDefault;
     bName.textContent = `👑 ${privacy() && !raid.boss.name ? T.bossDefault : bn}`;
     bPhase.textContent = T.phase(s.phase);
+    fill.style.transition = raid.boss.dead ? 'width 1.3s ease-in' : '';
     fill.style.width = `${Math.max(0, Math.min(100, (raid.boss.hp / raid.boss.maxHp) * 100))}%`;
     hpNum.textContent = `${hp}%`;
     cap.textContent = clock < toast.until ? toast.text
@@ -483,13 +493,13 @@
     for (let i = shots.length - 1; i >= 0; i--) {
       const s = shots[i]; const k = (clock - s.t0) / s.dur;
       if (k >= 1) { shots.splice(i, 1); land(s); continue; }
-      drawShot(s, Math.max(0, k));
+      if (k >= 0) drawShot(s, k);
     }
     for (let i = floaters.length - 1; i >= 0; i--) {
       const f = floaters[i]; const k = (clock - f.t0) / f.dur;
       if (k >= 1) { floaters.splice(i, 1); continue; }
       ctx.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
-      outlinedText(f.text, f.x, f.y - k * 90, f.size, f.color);
+      outlinedText(f.text, f.x, f.y - k * (f.rise || 90), f.size, f.color);
       ctx.globalAlpha = 1;
     }
     for (let i = confetti.length - 1; i >= 0; i--) {

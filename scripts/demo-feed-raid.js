@@ -60,7 +60,7 @@ const pick = (/** @type {any[]} */ a) => a[Math.floor(Math.random() * a.length)]
 async function cycle() {
   touchSnap();
   emit({ kind: 'raid_reset' });
-  emit({ kind: 'raid_boss', boss: 'Demo Hydra · 重构 v2', maxHp: 1500 });
+  emit({ kind: 'raid_boss', boss: 'Demo Hydra · 重构 v2', maxHp: 1150 });
   const live = PARTY.map((p, i) => ({ ...p, id: `demo${Date.now().toString(36)}${i}`, cls: raid.classFor(p.type), done: false }));
   for (const a of live) {
     emit({ kind: 'raid_spawn', agentType: a.type, agentName: a.desc });
@@ -98,7 +98,7 @@ async function cycle() {
 (async () => {
   if (REPLAY_OUT) {
     await cycle();
-    const data = { title: '⚔️ 团战模式 · 演示', boss: 'Demo Hydra · 重构 v2', maxHp: 1500, durationMs: vclock, events: recorded.filter((e) => e.kind !== 'raid_reset' && e.kind !== 'raid_boss') };
+    const data = { title: '⚔️ 团战模式 · 演示', boss: 'Demo Hydra · 重构 v2', maxHp: 1150, durationMs: vclock, events: recorded.filter((e) => e.kind !== 'raid_reset' && e.kind !== 'raid_boss') };
     fs.writeFileSync(REPLAY_OUT, JSON.stringify(data));
     console.log(`demo replay: ${data.events.length} events, ${(vclock / 1000).toFixed(1)}s → ${REPLAY_OUT}`);
     return;
