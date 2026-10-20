@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slime Replay</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0d14; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center; }
+  /* 1080×1920 backing store, scaled to fit the window; capture reads the canvas directly */
+  #stage { height: 100vh; width: calc(100vh * 9 / 16); max-width: 100vw; max-height: calc(100vw * 16 / 9); image-rendering: auto; }
+  #msg { position: fixed; inset: auto 0 24px 0; text-align: center; color: #e8e0d0; font: 600 18px system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<canvas id="stage" width="1080" height="1920"></canvas>
+<div id="msg"></div>
+<script src="minions.js"></script>
+<script src="replay.js"></script>
+</body>
+</html>
