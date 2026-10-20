@@ -67,6 +67,11 @@ function readProfile() {
   const t = p.totals && typeof p.totals === 'object' ? p.totals : /** @type {Profile['totals']} */ ({});
   p.totals = { ...t, turns: Number(t.turns) || 0, dmg: Number(t.dmg) || 0, kills: Number(t.kills) || 0 };
   if (!p.gear || typeof p.gear !== 'object') p.gear = {};
+  // numbers stay numbers: a string xp "120" turned `xp + 385` into "120385…"
+  // (string concat) and one kill into level 15517
+  for (const k of /** @type {const} */ (['xp', 'level', 'prestige', 'chestCount'])) {
+    if (p[k] != null && typeof p[k] !== 'number') p[k] = Number(p[k]) || 0;
+  }
   return p;
 }
 

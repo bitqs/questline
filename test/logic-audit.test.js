@@ -179,6 +179,21 @@ test('a partial profile.json does not crash the Stop hook', () => {
   } finally { fs.rmSync(path.join(ROOT, 'profile.json'), { force: true }); }
 });
 
+// ── 🟡 string numbers in profile.json concatenate instead of adding ───────
+test('a string xp in profile.json adds numerically on a kill', () => {
+  const state = require('../core/state');
+  const boss = require('../core/boss');
+  fs.writeFileSync(path.join(ROOT, 'profile.json'), JSON.stringify({ xp: '120', chestCount: '3', milestones: [], totals: { turns: 0, dmg: 0, kills: 0 } }));
+  try {
+    const b = boss.loadOrCreate('/p/strxp', 'fix bug');
+    boss.recordDefeat('/p/strxp', b, { dmg: 42, kills: 1, maxCombo: 3 });
+    const p = state.readProfile();
+    assert.equal(typeof p.xp, 'number');
+    assert.ok(p.xp > 120 && p.xp < 2000, `xp ${p.xp}`); // was "12038515100" → level 15517
+    assert.equal(p.chestCount, 4);
+  } finally { fs.rmSync(path.join(ROOT, 'profile.json'), { force: true }); }
+});
+
 // ── 🟡 levelFor on a huge xp value (hand-edited/corrupt profile) ───────────
 test('levelFor is O(1): a huge xp value cannot hang a hook', () => {
   const prog = path.join(__dirname, '..', 'core', 'progression.js').replace(/\\/g, '/');
