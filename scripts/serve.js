@@ -174,6 +174,7 @@ function handle404(res) {
 // Exact-match whitelist: no fs paths are derived from user input, so
 // traversal is structurally impossible.
 const STATIC_WHITELIST = new Set(['/arena.js', '/sequencer.js', '/moves.js', '/minions.js', '/audio.js', '/vendor/pixi.min.js']);
+STATIC_WHITELIST.add('/stream.js').add('/stream.css'); // stream mode (?stream=1)
 
 // Vendored audio (optional, dropped in later — e.g. ElevenLabs-generated SFX/BGM).
 // The regex is the whole guard: a flat filename, fixed extensions, no slashes or
@@ -201,7 +202,8 @@ function handleAudio(url, res) {
 function handleStatic(url, res) {
   try {
     const body = fs.readFileSync(path.join(PUBLIC_DIR, url));
-    res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8' });
+    const type = url.endsWith('.css') ? 'text/css; charset=utf-8' : 'application/javascript; charset=utf-8';
+    res.writeHead(200, { 'Content-Type': type });
     res.end(body);
   } catch {
     res.writeHead(404);
