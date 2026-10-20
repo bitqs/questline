@@ -17,6 +17,7 @@ const { readCache } = require('../core/usage');
 const { safeWrite, readJson } = require('../core/safe-io');
 const locale = require('../core/locale');
 const arenaStatus = require('../core/arena-status');
+const httpGuard = require('../core/http-guard');
 
 // cap concurrent SSE viewers so a leaked/abusive client can't pile up timers
 let sseCount = 0;
@@ -233,6 +234,8 @@ function handleSetLang(req, res) {
 function createServer() {
   const server = http.createServer((req, res) => {
     const url = (req.url || '/').split('?')[0];
+    // sec: Host allowlist (DNS rebinding), same-origin POST (CSRF), fetch-metadata + security headers
+    if (!httpGuard.check(req, res, url)) return;
     if (req.method === 'GET' && url === '/') {
       handleIndex(res);
     } else if (req.method === 'GET' && url === '/state') {

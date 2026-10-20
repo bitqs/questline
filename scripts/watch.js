@@ -12,7 +12,7 @@
 const { ROOT, readSnapshot, readEvents, newestSessionId } = require('../core/state');
 const { readCache, hp, restTime } = require('../core/usage');
 const { bar } = require('../core/report');
-const { sanitize } = require('../core/hud');
+const { sanitize, num, pct } = require('../core/hud');
 const locale = require('../core/locale');
 
 // ── pure render ───────────────────────────────────────────────────────────────
@@ -48,8 +48,9 @@ function renderFrame(snap, usageCache, events, lang, cols) {
 
   // ── line 1: boss bar + player HP ─────────────────────────────────────────
   const bossName = snap.boss ? sanitize(snap.boss.name, 40) : '???';
-  const bossHp   = snap.boss ? snap.boss.hp   : 100;
-  const bossBar  = bar(bossHp);
+  // numeric slots coerced (num/pct): a string here would reach the tty unsanitized
+  const bossHp   = snap.boss ? num(snap.boss.hp) : 100;
+  const bossBar  = bar(pct(bossHp));
   const bossHpPct = `${bossHp}%`;
   const leftSide = `⚔️ SLIME ── ${bossName} ${bossBar} ${bossHpPct} HP`;
 
@@ -71,11 +72,11 @@ function renderFrame(snap, usageCache, events, lang, cols) {
 
   // ── line 2: combo / summons / kills / dmg / turn ──────────────────────────
   const statParts = [];
-  if ((snap.combo || 0) > 0)   statParts.push(`🔥 combo×${snap.combo}`);
-  if ((snap.summons || 0) > 0) statParts.push(`🐺×${snap.summons}`);
-  statParts.push(`💀${snap.kills || 0}`);
-  statParts.push(`⚔️${snap.dmg || 0} dmg`);
-  if (snap.turn != null) statParts.push(`Turn ${snap.turn}`);
+  if (num(snap.combo) > 0)   statParts.push(`🔥 combo×${num(snap.combo)}`);
+  if (num(snap.summons) > 0) statParts.push(`🐺×${num(snap.summons)}`);
+  statParts.push(`💀${num(snap.kills)}`);
+  statParts.push(`⚔️${num(snap.dmg)} dmg`);
+  if (snap.turn != null) statParts.push(`Turn ${num(snap.turn)}`);
   lines.push(statParts.join('   '));
 
   // ── line 3: separator ─────────────────────────────────────────────────────
