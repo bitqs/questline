@@ -61,8 +61,10 @@ function handleState(req, res) {
     const prof = readProfile();
     const streak = prof.streak || null;
     const eggCounts = require('../core/eggs').counts(prof);
+    let bestiary = null;
+    try { bestiary = require('../core/bestiary').summary(); } catch {}
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ snapshot, usage, lang, streak, eggs: eggCounts, harness: 'claude-code' }));
+    res.end(JSON.stringify({ snapshot, usage, lang, streak, eggs: eggCounts, bestiary, harness: 'claude-code' }));
   } catch {
     res.writeHead(500);
     res.end('{}');
@@ -173,7 +175,7 @@ function handle404(res) {
 
 // Exact-match whitelist: no fs paths are derived from user input, so
 // traversal is structurally impossible.
-const STATIC_WHITELIST = new Set(['/arena.js', '/sequencer.js', '/moves.js', '/minions.js', '/audio.js', '/vendor/pixi.min.js']);
+const STATIC_WHITELIST = new Set(['/arena.js', '/sequencer.js', '/moves.js', '/minions.js', '/audio.js', '/vendor/pixi.min.js', '/bestiary.js']);
 
 // Vendored audio (optional, dropped in later — e.g. ElevenLabs-generated SFX/BGM).
 // The regex is the whole guard: a flat filename, fixed extensions, no slashes or

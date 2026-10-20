@@ -1628,7 +1628,9 @@
   let pendingMove = null;
   let lastCombo = 0;
   const EXTRA_HANDLERS = [];
-  window.SlimeArena = { playScene, PRIM, fx, pushLog, floater, stats, on: (fn) => EXTRA_HANDLERS.push(fn) };
+  window.SlimeArena = { playScene, PRIM, fx, pushLog, floater, stats, on: (fn) => EXTRA_HANDLERS.push(fn),
+    // read-mostly scene handles for display modules (public/bestiary.js skins the boss)
+    stage: { app, world, boss, tentacleGfx, W, H, BOSS_FLOOR } };
 
   function onCombo(combo, dmg) {
     fx.edgeFlame = combo >= 5 ? 1 : 0;

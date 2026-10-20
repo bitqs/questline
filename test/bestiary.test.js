@@ -179,3 +179,22 @@ test('store: corrupt or hostile file reads as empty, never throws', () => {
   fs.writeFileSync(best.file(), 'not json');
   assert.equal(best.summary().discovered, 0);
 });
+
+test('/slime:bestiary render: zh + en, found vs unknown, no control chars', () => {
+  const { render } = require('../scripts/bestiary');
+  const sum = {
+    total: 8, discovered: 1, kills: 3,
+    species: best.IDS.map((id) => (id === 'hydra'
+      ? { id, found: true, kills: 3, fastestMs: 192000, firstSeen: Date.UTC(2026, 9, 12, 12) }
+      : { id, found: false })),
+  };
+  const zh = render(/** @type {any} */ (sum), 'zh');
+  assert.match(zh, /已发现 1\/8 种 · 累计击杀 3/);
+  assert.match(zh, /🐍 九头蛇 {2}⚔ 击杀 ×3 · ⏱ 最快 3分12秒 · 初见 2026-10-12/);
+  assert.match(zh, /尚未遭遇（试试说「重构」）/);
+  const en = render(/** @type {any} */ (sum), 'en');
+  assert.match(en, /1\/8 species found · 3 kills/);
+  assert.match(en, /Hydra {2}⚔ kills ×3 · ⏱ best 3m12s/);
+  assert.doesNotMatch(en, /[\u4e00-\u9fff]/); // English mode shows zero Chinese
+  assert.doesNotMatch(zh + en, /[\x00-\x08\x0b-\x1f\x7f]/);
+});
