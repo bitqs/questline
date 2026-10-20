@@ -27,7 +27,9 @@ const TARGET_LINES = 1204;
 
 let seed = 7;
 const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+/** @param {number} a @param {number} b */
 const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+/** @param {number} n */
 const lines = (n) => Array.from({ length: n }, (_, i) => `  line ${i}`).join('\n');
 
 const dir = path.join(ROOT, 'sessions');
@@ -37,13 +39,18 @@ const out = [];
 let now = T0;
 const snap = { combo: 0 };
 let linesSoFar = 0;
+/** @param {number} sec */
 const at = (sec) => { now = T0 + Math.round(sec * 1000); };
+/** @param {number} a @param {number} b */
 const tick = (a, b) => { now += ri(a, b) * 1000; };
+/** @param {object} ev */
 const push = (ev) => out.push({ ...ev, t: now });
+/** @param {string} k @param {Record<string, unknown>} [vars] */
 const tr = (k, vars) => locale.fmt(locale.t(k, LANG), vars || {});
 const files = ['src/cart/checkout.ts', 'src/cart/total.ts', 'src/cart/coupon.ts', 'test/checkout.test.ts', 'src/api/order.ts', 'src/cart/tax.ts'];
 
 /** one tool call: cast + resolve, through the real mapper (zh texts, real combo rules) */
+/** @param {string} tool @param {Record<string, unknown>} input @param {{ error?: boolean, slow?: boolean }} [opts] */
 function call(tool, input, opts = {}) {
   const payload = { tool_name: tool, tool_input: input, cwd: CWD, tool_response: opts.error ? { is_error: true } : {} };
   push(mapper.cast(payload, out.length, LANG));
@@ -55,9 +62,12 @@ function call(tool, input, opts = {}) {
   tick(1, 8);
   return ev;
 }
+/** @param {number} n */
 const edit = (n) => call(rnd() < 0.8 ? 'Edit' : 'Write', { file_path: files[ri(0, files.length - 1)], new_string: lines(n) });
 const read = () => call(['Read', 'Read', 'Grep', 'Glob'][ri(0, 3)], { file_path: files[ri(0, files.length - 1)], pattern: 'total' });
+/** @param {boolean} fail */
 const test = (fail) => call('Bash', { command: 'npm test -- checkout' }, { error: fail, slow: true });
+/** @param {number} n @param {string} rank */
 const endTurn = (n, rank) => { push({ kind: 'turn_end', text: `🏆 回合 ${n} 结束 — 评级 ${rank}` }); snap.combo = 0; };
 
 // ── turn 1: scout, first edits, a red test breaks the combo, then green ──────

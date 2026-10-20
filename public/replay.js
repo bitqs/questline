@@ -260,10 +260,10 @@
     }
     g.restore();
     ring(CX, 900, lt, 0.7, 120, 620, P.gold, 30);
-    text(c.pre, CX, 690, 84, P.bone, { scale: 1.12 - 0.12 * punch, maxW: 800 });
-    const zoom = 1.18 - 0.18 * punch + 0.02 * Math.sin(lt * 7);
-    text(c.big, CX, 905, 290, P.gold, { scale: zoom, grad: ['#fff4c2', '#f0b541', '#e8842c'], glow: 'rgba(240,181,65,0.8)', stroke: 22, maxW: 820 });
-    text(c.post, CX, 1120, 110, P.bone, { scale: 1.12 - 0.12 * punch, maxW: 800 });
+    text(c.pre, CX, 690, 84, P.bone, { scale: 1.08 - 0.08 * punch, maxW: 760 });
+    const zoom = 1.1 - 0.1 * punch + 0.015 * Math.sin(lt * 7);   // frame 0 still inside x 80–920
+    text(c.big, CX, 905, 290, P.gold, { scale: zoom, grad: ['#fff4c2', '#f0b541', '#e8842c'], glow: 'rgba(240,181,65,0.8)', stroke: 22, maxW: 740 });
+    text(c.post, CX, 1120, 110, P.bone, { scale: 1.08 - 0.08 * punch, maxW: 760 });
     // underline sweep
     const uw = 640 * eOut(prog(lt, 0.15, 0.5));
     g.fillStyle = P.ember; g.fillRect(CX - uw / 2, 1195, uw, 12);
@@ -323,8 +323,8 @@
     hpBar(100, prog(lt, land, 0.3));
     const nk = prog(lt, land + 0.15, 0.3);
     const name = D.private ? str('replay.boss.hidden', '神秘 Boss') : S.bossName;
-    plate(SAFE.l, 1290, SAFE.r - SAFE.l, 120, 24, 'rgba(8,10,16,0.82)', nk);
-    text(name, CX, 1350, 64, P.bone, { alpha: nk, scale: 0.8 + 0.2 * eBack(nk), maxW: 760 });
+    plate(SAFE.l, 1338, SAFE.r - SAFE.l, 100, 24, 'rgba(8,10,16,0.82)', nk);
+    text(name, CX, 1388, 60, P.bone, { alpha: nk, scale: 0.8 + 0.2 * eBack(nk), maxW: 760 });
   };
   R.combo = (t, lt) => {
     const hits = SC.combo;
@@ -357,8 +357,8 @@
     const end = hits.length ? hits[hits.length - 1].at : scenes.combo.at;
     const e = prog(t, end + 0.25, 0.3);
     if (e > 0) {
-      plate(SAFE.l, 1300, SAFE.r - SAFE.l, 110, 24, 'rgba(8,10,16,0.82)', e);
-      text(fill(str('replay.combo.done', '{n} 刀不断 · 共 {lines} 行'), { n: S.bestCombo, lines: S.streak.reduce((a, h) => a + h.dmg, 0) }), CX, 1355, 56, P.bone, { alpha: e, scale: 0.85 + 0.15 * eBack(e), maxW: 780 });
+      plate(SAFE.l, 1338, SAFE.r - SAFE.l, 100, 24, 'rgba(8,10,16,0.82)', e);
+      text(fill(str('replay.combo.done', '{n} 刀不断 · 共 {lines} 行'), { n: S.bestCombo, lines: S.streak.reduce((a, h) => a + h.dmg, 0) }), CX, 1388, 54, P.bone, { alpha: e, scale: 0.85 + 0.15 * eBack(e), maxW: 780 });
     }
   };
   R.kills = (t, lt) => {

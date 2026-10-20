@@ -16,13 +16,17 @@ function render(plan, sched) {
   const L = new Float32Array(N), R = new Float32Array(N);
   const B = plan.beat;
   const sc = Object.fromEntries(plan.scenes.map((s) => [s.id, s]));
+  /** @param {number} i @param {number} l @param {number} [r] */
   const add = (i, l, r) => { if (i >= 0 && i < N) { L[i] += l; R[i] += r == null ? l : r; } };
+  /** @param {number} m */
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
   let seed = 1;
   const noise = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2147483648 - 1; };
 
   // sidechain envelope: duck the bed after every kick
+  /** @type {number[]} */
   const kicks = [];
+  /** @param {number} t */
   const groove = (t) => t >= (sc.concept ? sc.concept.at : 0) && t < (sc.outro ? sc.outro.at : plan.duration) && !(sc.finish && t >= sc.finish.at && t < sched.slash);
   for (let t = sc.concept ? sc.concept.at : 0; t < plan.duration - 0.01; t += B) if (groove(t)) kicks.push(t);
   const duck = new Float32Array(N).fill(1);
@@ -32,6 +36,7 @@ function render(plan, sched) {
   const minor = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];
   const major = [[48, 52, 55], [55, 59, 62], [57, 60, 64], [53, 57, 60]];
   const liftAt = sc.chest ? sc.chest.at : sc.victory ? sc.victory.at : 1e9;
+  /** @param {number} t */
   const chordAt = (t) => { const bar = Math.floor(t / (4 * B)); return (t >= liftAt ? major : minor)[bar % 4]; };
 
   // pad (saw-ish, detuned, lowpassed by averaging) + sub bass
@@ -77,6 +82,7 @@ function render(plan, sched) {
     if (!off && beatIdx % 2 === 1 && t >= (sc.boss ? sc.boss.at : 0)) for (let j = 0; j < 0.18 * SR; j++) { const n = noise(); add(s0 + j, n * Math.exp(-j / SR * 22) * 0.08); }
   }
   // impacts on scene cuts (boom + noise tail), biggest on frame 0 / boss land / slash
+  /** @param {number} t @param {number} amp */
   const impact = (t, amp) => {
     const s0 = Math.round(t * SR);
     let ph = 0;
@@ -92,6 +98,7 @@ function render(plan, sched) {
   if (sched.bossLand) impact(sched.bossLand, 0.6);
   if (sched.slash) impact(sched.slash, 0.8);
   // riser into the slash and the chest
+  /** @param {number} from @param {number} to @param {number} amp */
   const riser = (from, to, amp) => {
     const s0 = Math.round(from * SR), n = Math.round((to - from) * SR);
     let ph = 0;
@@ -101,6 +108,7 @@ function render(plan, sched) {
   if (sched.chestOpen && sc.chest) riser(sc.chest.at, sched.chestOpen, 0.14);
   // plucks: combo hits (A minor pentatonic, climbing with the combo) and kills (two-note chime)
   const pent = [0, 3, 5, 7, 10];
+  /** @param {number} t @param {number} midi @param {number} amp @param {number} pan */
   const pluck = (t, midi, amp, pan) => {
     const s0 = Math.round(t * SR), f = hz(midi);
     for (let j = 0; j < 0.32 * SR; j++) {

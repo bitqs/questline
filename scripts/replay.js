@@ -18,13 +18,16 @@ const locale = require('../core/locale');
 const replay = require('../core/replay');
 
 const argv = process.argv.slice(2);
+/** @param {string} k */
 const flag = (k) => argv.includes('--' + k);
-const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
+/** @param {string} k @param {string} [d] @returns {string} */
+const opt = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 && argv[i + 1] ? argv[i + 1] : (d || ''); };
 const positional = argv.filter((a, i) => !a.startsWith('--') && !(i > 0 && argv[i - 1].startsWith('--') && !['--no-cost', '--private', '--no-music', '--calm'].includes(argv[i - 1])));
-const LANG = opt('lang', locale.current());
-const FPS = Math.max(1, Math.min(60, Number(opt('fps', 30)) || 30));
+const LANG = opt('lang', locale.current()) || 'en';
+const FPS = Math.max(1, Math.min(60, Number(opt('fps', '30')) || 30));
 
 /** newest session jsonl in SLIME_ROOT/sessions */
+/** @param {string} [arg] @returns {string | null} */
 function findSession(arg) {
   if (arg && fs.existsSync(arg) && arg.endsWith('.jsonl')) return arg;
   const dir = path.join(state.ROOT, 'sessions');
@@ -39,6 +42,7 @@ function findSession(arg) {
 }
 
 /** Everything the page needs, computed here so the page only draws. */
+/** @param {string} evPath */
 function buildData(evPath) {
   const events = replay.parseJsonl(fs.readFileSync(evPath, 'utf8'));
   let usage = null;
@@ -52,9 +56,10 @@ function buildData(evPath) {
   for (const [k, v] of Object.entries(cat)) if (k.startsWith('replay.') && typeof v === 'string') strings[k] = v;
   const c = replay.claim(s);
   const claim = { pre: locale.fmt(strings[`${c.key}.pre`] || '', c.vars), big: c.big, post: locale.fmt(strings[`${c.key}.post`] || '', c.vars) };
+  /** @type {string[]} */
   let badges = [];
   try {
-    const defs = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'badges.json'), 'utf8'));
+    const defs = /** @type {Array<{ id: string, nameKey: string }>} */ (JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'badges.json'), 'utf8')));
     badges = s.badges.map((id) => { const d = defs.find((x) => x.id === id); return d ? locale.t(d.nameKey, LANG) : ''; }).filter(Boolean);
   } catch {}
   const priv = flag('private');
@@ -77,9 +82,11 @@ function findChrome() {
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
   return c.find((p) => p && fs.existsSync(p)) || null;
 }
+/** @param {number} ms */
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Minimal CDP session over Node's global WebSocket (Node ≥ 22). */
+/** @param {string} chromePath @param {string} url */
 async function openPage(chromePath, url) {
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'slime-replay-'));
   const chrome = spawn(chromePath, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${prof}`, '--no-first-run',
@@ -87,7 +94,7 @@ async function openPage(chromePath, url) {
   let port;
   for (let i = 0; i < 150 && !port; i++) { await sleep(100); try { port = fs.readFileSync(path.join(prof, 'DevToolsActivePort'), 'utf8').split('\n')[0].trim(); } catch {} }
   if (!port) throw new Error('Chrome did not start');
-  const ver = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
+  const ver = /** @type {{ webSocketDebuggerUrl: string }} */ (await (await fetch(`http://127.0.0.1:${port}/json/version`)).json());
   const ws = new WebSocket(ver.webSocketDebuggerUrl);
   await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
   let seq = 0; const pending = new Map();
@@ -95,6 +102,7 @@ async function openPage(chromePath, url) {
     const msg = JSON.parse(typeof m.data === 'string' ? m.data : m.data.toString());
     if (msg.id && pending.has(msg.id)) { const p = pending.get(msg.id); pending.delete(msg.id); msg.error ? p.rej(new Error(msg.error.message)) : p.res(msg.result); }
   };
+  /** @param {string} method @param {Record<string, unknown>} [params] @param {string} [sessionId] @returns {Promise<any>} */
   const send = (method, params = {}, sessionId) => { const id = ++seq; ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) })); return new Promise((res, rej) => pending.set(id, { res, rej })); };
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
