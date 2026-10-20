@@ -139,3 +139,15 @@ test('hooks end-to-end: SubagentStart → tagged cast/resolve → summon_back la
   assert.equal(evs.filter((e) => e.kind === 'raid_miss').length, 1);
   assert.equal(r.boss.dead, true);
 });
+
+test('reduce: the last call\'s result after summon_back keeps the member at camp; a new cast wakes it', () => {
+  const r = raid.createRaid();
+  raid.reduce(r, { kind: 'cast', agent: 'q', tool: 'SubagentHandback', act: 'done' });
+  raid.reduce(r, { kind: 'summon_back', agent: 'q', ok: true });
+  const fx = raid.reduce(r, { kind: 'resolve', agent: 'q', act: 'done', ok: true });
+  assert.equal(r.members[0].status, 'camp');
+  assert.ok(!fx.some((f) => f.type === 'rejoin'));
+  const wake = raid.reduce(r, { kind: 'cast', agent: 'q', tool: 'Read' });
+  assert.equal(r.members[0].status, 'fight');
+  assert.ok(wake.some((f) => f.type === 'rejoin'));
+});

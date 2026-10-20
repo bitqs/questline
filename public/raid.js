@@ -62,6 +62,9 @@
   let replay = null, clockLabel = '';
   let dirtyRows = true;
   let mvp = null;
+  let campN = 0, hitN = 0;
+  // damage numbers cycle through fixed spots on the boss's party-facing flank, so live ones never stack
+  const HIT_SPOTS = [[-0.95, -1.3], [-0.45, -1.45], [-1.2, -0.9], [-0.7, -1.0], [-1.1, -0.45], [-0.5, -0.6], [-0.85, -0.15], [-0.15, -1.2]];
 
   // ── DOM ─────────────────────────────────────────────────────────────────────
   const css = document.createElement('style');
@@ -185,10 +188,9 @@
   }
   function relayout() {
     const n = Math.max(raid.members.length, 3);
-    let k = 0;
     for (const m of raid.members) {
       const v = vis(m);
-      if (m.status === 'camp') { if (v.campK < 0) v.campK = k; const c = campSlot(v.campK); v.tx = c.x; v.ty = c.y; k = Math.max(k, v.campK + 1); } else { const s = slot(m.idx, n); v.tx = s.x; v.ty = s.y; }
+      if (m.status === 'camp') { if (v.campK < 0) v.campK = campN++; const c = campSlot(v.campK); v.tx = c.x; v.ty = c.y; } else { const s = slot(m.idx, n); v.tx = s.x; v.ty = s.y; }
     }
   }
 
@@ -207,10 +209,10 @@
           if ((f.act === 'test' || f.act === 'commit') && floaters.length < 14 && clock - (vis(m).msT || -1e9) > 1500) {
             const v = vis(m);
             v.msT = clock;
-            floaters.push({ x: v.tx, y: v.ty - 150, text: f.act === 'test' ? T.testOk : T.committed, color: '#9dffc6', size: 30, t0: clock, dur: 1400, rise: 40 });
+            floaters.push({ x: v.tx, y: v.ty + 58, text: f.act === 'test' ? T.testOk : T.committed, color: '#9dffc6', size: 28, t0: clock, dur: 1400, rise: 18 });
           }
           break;
-        case 'miss': floaters.length < 14 && floaters.push({ x: vis(m).tx, y: vis(m).ty - 40, text: 'MISS', color: '#c9c9d6', size: 32, t0: clock, dur: 900, rise: 40 }); break;
+        case 'miss': floaters.length < 14 && floaters.push({ x: vis(m).tx + 70, y: vis(m).ty - 30, text: 'MISS', color: '#c9c9d6', size: 30, t0: clock, dur: 900, rise: 30 }); break;
         case 'camp': vis(m).campK = -1; relayout(); say(T.camp(label(m))); vis(m).pulseT = clock; break;
         case 'fall': say(T.fall(label(m))); vis(m).pulseT = clock; break;
         case 'rejoin': vis(m).campK = -1; relayout(); break;
@@ -241,14 +243,15 @@
   function launch(m, v) {
     const dmg = v.pend; v.pend = 0; if (!dmg) return;
     v.inFlight = true; v.lunge = clock;
-    const tx = BX - BR * 0.95 + Math.random() * BR * 0.55, ty = BY - BR * 1.15 + Math.random() * BR * 0.95;
+    const tx = BX - BR * 1.15 + Math.random() * BR * 0.95, ty = BY - BR * 1.35 + Math.random() * BR * 1.15;
     shots.push({ m, v, x0: v.x + 30, y0: v.y - 40, x1: tx, y1: ty, t0: clock, dur: m.cls === 'beast' ? 300 : 480, dmg });
   }
   function land(s) {
     s.v.inFlight = false;
     bossHitT = clock;
     const big = s.dmg >= 30;
-    if (s.dmg && floaters.length < 12) floaters.push({ x: s.x1, y: s.y1 - 20, text: `-${fmt(s.dmg)}`, color: mcol(s.m), size: big ? 76 : 60, t0: clock, dur: 1000 });
+    const spot = HIT_SPOTS[hitN++ % HIT_SPOTS.length];
+    if (s.dmg && floaters.length < 8) floaters.push({ x: BX + spot[0] * BR, y: BY + spot[1] * BR, text: `-${fmt(s.dmg)}`, color: mcol(s.m), size: big ? 76 : 60, t0: clock, dur: 1000 });
     if (s.v.pend) launch(s.m, s.v);
   }
   function finisher() {
@@ -532,7 +535,7 @@
 
   window.SlimeRaid = {
     feed,
-    reset(opts) { raid = C.createRaid(opts); for (const k of Object.keys(V)) delete V[k]; for (const k of Object.keys(rows)) { rows[k].e.remove(); delete rows[k]; } shots.length = 0; floaters.length = 0; dirtyRows = true; },
+    reset(opts) { raid = C.createRaid(opts); campN = 0; hitN = 0; for (const k of Object.keys(V)) delete V[k]; for (const k of Object.keys(rows)) { rows[k].e.remove(); delete rows[k]; } shots.length = 0; floaters.length = 0; dirtyRows = true; },
     /** data: { events: [{at, ...SlimeEvent}], durationMs, realMs, boss, maxHp, title } */
     loadReplay(data) {
       this.reset({ bossName: data.boss || '', maxHp: data.maxHp || 0 });

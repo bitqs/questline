@@ -69,7 +69,7 @@
     summon: { icon: '🐣', zh: '召唤', en: 'Summoning', zhNoun: '召唤帮手', enNoun: 'Summoning help', dmg: 0 },
     bag: { icon: '🎒', zh: '翻背包', en: 'Gearing up', zhNoun: '翻背包', enNoun: 'Gearing up', dmg: 1 },
     mcp: { icon: '🔌', zh: '外挂', en: 'Plugin', zhNoun: '调用外挂', enNoun: 'Plugin tool', dmg: 4 },
-    done: { icon: '🏁', zh: '交差', en: 'Reporting', zhNoun: '交差', enNoun: 'Reporting back', dmg: 15 },
+    done: { icon: '✅', zh: '交差', en: 'Reporting', zhNoun: '交差', enNoun: 'Reporting back', dmg: 15 },
     other: { icon: '⚔️', zh: '出手', en: 'Acting', zhNoun: '出手', enNoun: 'Acting', dmg: 3 },
   };
 
@@ -294,7 +294,7 @@
     if (kind !== 'raid_join' && kind !== 'cast' && kind !== 'resolve' && kind !== 'raid_miss' && kind !== 'summon_back') return fx;
     const m = ensureMember(raid, ev, id, fx);
     if (typeof ev.t === 'number') m.lastAt = ev.t;
-    if ((kind === 'cast' || kind === 'resolve' || kind === 'raid_miss') && m.status !== 'fight') {
+    if (kind === 'cast' && m.status !== 'fight') {
       m.status = 'fight'; // resumed (e.g. a follow-up message woke it)
       raid.boss.dead = false; raid.wiped = false;
       fx.push({ type: 'rejoin', m });

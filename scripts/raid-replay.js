@@ -86,7 +86,7 @@ function readSession(dir) {
       }
     }
     if (firstT) events.push({ t: firstT - 1, kind: 'raid_join', agent: id, agentType: type, agentName: desc });
-    if (handback) events.push({ t: handback + 1, kind: 'summon_back', agent: id, agentType: type, ok: true });
+    if (handback) events.push({ t: Math.max(handback, lastT) + 1, kind: 'summon_back', agent: id, agentType: type, ok: true });
     else if (lastAssistantErr) events.push({ t: lastT + 1, kind: 'summon_back', agent: id, agentType: type, ok: false });
   }
   events.sort((a, b) => a.t - b.t);
