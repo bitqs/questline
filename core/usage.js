@@ -1,4 +1,5 @@
 /** @typedef {import('./types').UsageCache} UsageCache */
+/** @typedef {import('./types').RateWindow} RateWindow */
 /** @typedef {import('./types').StatuslineStdin} StatuslineStdin */
 const path = require('node:path');
 const state = require('./state');
@@ -7,17 +8,44 @@ const { safeWrite, readJson } = require('./safe-io');
 /** @param {string} [root] @returns {string} */
 const cachePath = (root) => path.join(root || state.ROOT, 'usage.json');
 
-/** @param {string} [root] @returns {UsageCache} */
-function readCache(root) {
+/** A rate-limit window whose `resets_at` (epoch SECONDS, per the statusline
+ *  docs) has passed is a fresh, unused window. Claude Code drops an expired
+ *  window from statusline stdin until the next API response, so the cache
+ *  would otherwise replay the old usage — e.g. "rest until 14:00" at 15:30, or
+ *  yesterday's empty quota at the start of today's session.
+ *  resetsAt 0 = "no reset pending" (restTime → null, arena countdown hidden).
+ *  @param {RateWindow | null | undefined} w @param {number} [now] epoch ms
+ *  @returns {RateWindow | null | undefined} */
+function live(w, now = Date.now()) {
+  if (w && typeof w.resetsAt === 'number' && w.resetsAt > 0 && w.resetsAt * 1000 <= now) {
+    return { used: 0, resetsAt: 0 };
+  }
+  return w;
+}
+
+/** The cache exactly as stored (the writer's dirty check compares raw data).
+ *  @param {string} [root] @returns {UsageCache} */
+function readRaw(root) {
   // `||`: a file containing literal `null` parses successfully — fallback won't fire
   return readJson(cachePath(root), null)
     || { fiveHour: null, sevenDay: null, contextPct: null, source: null, t: 0 };
 }
 
+/** The cache as consumers should see it: expired windows read as reset.
+ *  @param {string} [root] @returns {UsageCache} */
+function readCache(root) {
+  const c = readRaw(root);
+  if (c && typeof c === 'object') {
+    if (c.fiveHour) c.fiveHour = live(c.fiveHour) || null;
+    if (c.sevenDay) c.sevenDay = live(c.sevenDay) || null;
+  }
+  return c;
+}
+
 /** @param {StatuslineStdin | null | undefined} stdin @param {string} [root] @returns {void} */
 function cacheFromStatusline(stdin, root) {
   if (!stdin) return;
-  const prev = readCache(root);
+  const prev = readRaw(root);
   const rl = stdin.rate_limits || {};
   const cost = stdin.cost || {};
   const next = {
@@ -55,24 +83,27 @@ function cacheFromStatusline(stdin, root) {
   safeWrite(cachePath(root), JSON.stringify(next));
 }
 
-/** @param {UsageCache | null | undefined} cache @returns {number | null} */
-function hp(cache) {
-  if (!cache || !cache.fiveHour || cache.fiveHour.used == null) return null;
-  return Math.max(0, Math.round(100 - cache.fiveHour.used));
+/** @param {UsageCache | null | undefined} cache @param {number} [now] @returns {number | null} */
+function hp(cache, now) {
+  const w = live(cache && cache.fiveHour, now);
+  if (!w || w.used == null) return null;
+  return Math.max(0, Math.round(100 - w.used));
 }
 
 /** Weekly Token % left (7-day window) — mirrors hp() for the 5h window.
- *  @param {UsageCache | null | undefined} cache @returns {number | null} */
-function week(cache) {
-  if (!cache || !cache.sevenDay || cache.sevenDay.used == null) return null;
-  return Math.max(0, Math.round(100 - cache.sevenDay.used));
+ *  @param {UsageCache | null | undefined} cache @param {number} [now] @returns {number | null} */
+function week(cache, now) {
+  const w = live(cache && cache.sevenDay, now);
+  if (!w || w.used == null) return null;
+  return Math.max(0, Math.round(100 - w.used));
 }
 
-/** @param {UsageCache | null | undefined} cache @returns {string | null} */
-function restTime(cache) {
-  if (!cache || !cache.fiveHour || !cache.fiveHour.resetsAt) return null;
-  const d = new Date(cache.fiveHour.resetsAt * 1000);
+/** @param {UsageCache | null | undefined} cache @param {number} [now] @returns {string | null} */
+function restTime(cache, now) {
+  const w = live(cache && cache.fiveHour, now);
+  if (!w || !w.resetsAt) return null;
+  const d = new Date(w.resetsAt * 1000);
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
-module.exports = { readCache, cacheFromStatusline, hp, week, restTime, cachePath };
+module.exports = { readCache, cacheFromStatusline, hp, week, restTime, cachePath, live };

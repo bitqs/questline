@@ -11,8 +11,8 @@ const usage = require('../core/usage');
 test('cacheFromStatusline stores official rate limits', () => {
   usage.cacheFromStatusline({
     rate_limits: {
-      five_hour: { used_percentage: 32, resets_at: 1780810000 },
-      seven_day: { used_percentage: 81, resets_at: 1781000000 },
+      five_hour: { used_percentage: 32, resets_at: Math.floor(Date.now() / 1000) + 3600 },
+      seven_day: { used_percentage: 81, resets_at: Math.floor(Date.now() / 1000) + 86400 },
     },
     context_window: { used_percentage: 44 },
   });
@@ -54,12 +54,12 @@ test('readCache on empty root returns nulls', () => {
 });
 
 test('identical data skips rewrite (dirty check)', () => {
-  const payload = { rate_limits: { five_hour: { used_percentage: 50, resets_at: 99 } } };
+  const payload = { rate_limits: { five_hour: { used_percentage: 50, resets_at: Math.floor(Date.now() / 1000) + 3600 } } };
   usage.cacheFromStatusline(payload);
   const t1 = usage.readCache().t;
   usage.cacheFromStatusline(payload);   // same data again
   assert.equal(usage.readCache().t, t1); // not rewritten
-  usage.cacheFromStatusline({ rate_limits: { five_hour: { used_percentage: 51, resets_at: 99 } } });
+  usage.cacheFromStatusline({ rate_limits: { five_hour: { used_percentage: 51, resets_at: Math.floor(Date.now() / 1000) + 3600 } } });
   assert.equal(usage.readCache().fiveHour.used, 51); // changed data rewrites
 });
 

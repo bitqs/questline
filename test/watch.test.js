@@ -41,7 +41,7 @@ test('boss name and event text are sanitized — no ESC/control bytes reach the 
 test('zero HP shows rest banner', () => {
   const frame = renderFrame(
     { boss: { name: 'X', hp: 50 }, turn: 1 },
-    { fiveHour: { used: 100, resetsAt: 1780820000 } },
+    { fiveHour: { used: 100, resetsAt: Math.floor(Date.now() / 1000) + 3600 } },
     [], 'en', 60
   );
   assert.match(frame, /Rest, commander|HP restored/);
