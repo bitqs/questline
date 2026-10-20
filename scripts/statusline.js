@@ -8,6 +8,7 @@ const arenaStatus = require('../core/arena-status');
 try {
   const stdin = state.readStdin() || {};
   usage.cacheFromStatusline(stdin);          // relay official fields to hooks
+  try { require('../core/oracle').record(stdin); } catch {} // oracle: bounded usage-history ring (statusline is its only writer)
   // Opt-in: keep the arena server alive so the [HUD] link stays clickable.
   try {
     const cfg = /** @type {Record<string, unknown>} */ (require('../core/safe-io').readJson(path.join(state.ROOT, 'config.json'), {}) || {});

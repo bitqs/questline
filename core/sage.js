@@ -17,6 +17,8 @@ function advise({ usage = null, bossHp = null, lang } = {}) {
   if (usage && usage.contextPct != null && usage.contextPct >= 80) {
     return T('sage.potion');
   }
+  let orc = null; try { orc = require('./oracle').sageLine(usage, null, Date.now(), l); } catch {} // 🔮 burn-rate forecast
+  if (orc) return orc;
   if (used != null && used >= 50 && bossHp != null && bossHp >= 80) {
     return T('sage.pacing');
   }
