@@ -322,6 +322,8 @@
   function buildDungeon() {
     dungeon.removeChildren();
     fx.removeChildren();
+    // no project tree yet (no session / no cwd): keep the empty state, build nothing — a 0×0 fog canvas throws
+    if (!data.files || !data.files.length) { L = null; return; }
     L = layout(data.files);
     const mapCv = paintMap(L);
     const mt = PIXI.Texture.from(mapCv); mt.source.scaleMode = 'nearest';
