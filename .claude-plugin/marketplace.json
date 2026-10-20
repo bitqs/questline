@@ -1,6 +1,8 @@
 {
   "name": "slime",
-  "owner": { "name": "qs" },
+  "owner": {
+    "name": "qs"
+  },
   "plugins": [
     {
       "name": "slime",
@@ -9,9 +11,32 @@
       "description": "Turn your real Claude Code session into a turn-based RPG: a statusline HUD + a PixiJS browser arena render your goals as bosses, your todos as minions, and your token budget as your resource — gamification, hooks, tmux, zero impact on the session.",
       "category": "Learning",
       "homepage": "https://github.com/bitqs/slime",
-      "author": { "name": "qs", "url": "https://github.com/bitqs" },
+      "author": {
+        "name": "qs",
+        "url": "https://github.com/bitqs"
+      },
       "license": "MIT",
-      "keywords": ["claude-code", "statusline", "hud", "hooks", "gamification", "rpg", "game", "tmux", "token-usage", "pixijs", "fun"]
+      "keywords": [
+        "claude-code",
+        "statusline",
+        "hud",
+        "hooks",
+        "gamification",
+        "rpg",
+        "game",
+        "tmux",
+        "token-usage",
+        "pixijs",
+        "fun"
+      ]
+    },
+    {
+      "name": "slime-panel",
+      "source": "./mod",
+      "displayName": "Slime Panel — the battle inside Claude Code",
+      "description": "Mod for Claude Code builds with plugin mods (2.1.304+): a live Slime battle pane beside the chat (pixel boss, HP bar, combo, minions, kill feed), a boss-HP band and toasts. Reads Slime's SLIME_ROOT; needs the slime plugin for the data.",
+      "category": "Learning",
+      "license": "MIT"
     }
   ]
 }

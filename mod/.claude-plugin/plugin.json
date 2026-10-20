@@ -1,0 +1,6 @@
+{
+  "name": "slime-panel",
+  "version": "0.1.0",
+  "description": "Slime inside Claude Code: a live battle pane beside the chat (pixel boss, HP bar, combo, minions, kill feed), a boss-HP band above the prompt and toasts for the big moments. Reads the same SLIME_ROOT state as the Slime plugin; writes nothing.",
+  "types": "./types/index.d.ts"
+}
