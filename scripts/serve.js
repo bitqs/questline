@@ -286,6 +286,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
   process.on('exit', () => arenaStatus.clearMarker());
-  // ── onboard: a plugin update deletes this version's dir; a server left running
-  // from it 404s forever AND blocks the relaunch (readLive() still says "live").
 }
