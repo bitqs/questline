@@ -48,6 +48,13 @@ runHook((/** @type {HookPayload} */ p) => {
           { detached: true, stdio: 'ignore' }).unref();
       }
     } catch {}
+    try { // opt-in AI boss portrait (config.json `portraits`): detached painter, never waited on
+      const portrait = require('../core/portrait');
+      if (portrait.wantsRequest(b.name)) {
+        require('node:child_process').spawn(process.execPath, [require('node:path').join(__dirname, 'portrait.js'), b.name],
+          { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+      }
+    } catch {}
     snap.boss = { name: b.name, hp: b.hp };
     snap.est = est; // survives arena refreshes — encounter SSE events do not
     snap.cwd = p.cwd || ''; // picker label; snapshots are per-session so this is stable

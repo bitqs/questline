@@ -162,6 +162,14 @@ if (require.main === module) {
       console.log(`\n🎴 ${locale.t('wrapped.cardSaved', lang)} → ${out}`);
     } catch { /* read-only fs — skip silently */ }
     console.log(`\n📣 ${locale.t('wrapped.shareHint', lang)}\n${shareText(data, lang)}`);
+    try { // AI boss portraits painted this week → the gallery page (scripts/portrait-routes.js)
+      const n = require('../core/portrait').gallery().length;
+      if (n) {
+        const live = require('../core/arena-status').readLive();
+        const where = live ? `http://127.0.0.1:${live.port}/gallery` : locale.t('wrapped.galleryOpen', lang);
+        console.log(`\n🎨 ${locale.fmt(locale.t('wrapped.gallery', lang), { n })} → ${where}`);
+      }
+    } catch {}
   }
 }
 

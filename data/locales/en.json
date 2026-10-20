@@ -36,6 +36,8 @@
   "wrapped.best": "best",
   "wrapped.cardSaved": "shareable card saved",
   "wrapped.shareHint": "copy-paste to share your week:",
+  "wrapped.gallery": "This week's Boss Gallery ({n} cards)",
+  "wrapped.galleryOpen": "run /slime:arena, then open /gallery",
   "wrapped.shareStats": "My week of coding, scored as an RPG: ⚔️ {dmg} dmg · 💀 {kills} kills · 👑 {bosses} bosses down · 🔥 combo ×{combo}",
   "wrapped.sharePitch": "Slime turns a real Claude Code session into a turn-based RPG (zero impact on the session) → github.com/bitqs/slime",
   "boss.broken": "☠ {name} is broken — finish it!",
